@@ -12,7 +12,6 @@
 </p>
 
 </div>
- [Executar localmente](#-comece-por-aqui) · [Consultar API](#-api-rest)
 
 Aplicação web e API REST para cadastrar clientes, gerenciar cupons de desconto e registrar envios. A interface é servida pelo backend e pode ser acessada localmente em `http://localhost:8080`.
 
