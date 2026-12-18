@@ -336,6 +336,4 @@ As respostas são retornadas em JSON com `status`, `error` e `message`.
 
 
 
-
-
  
