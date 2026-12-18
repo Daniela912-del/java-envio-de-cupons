@@ -25,9 +25,9 @@ Aplicação web e API REST para cadastrar clientes, gerenciar cupons de desconto
 
 ## 🖥️ Demonstração
 
-A [prévia no GitHub Pages](https://daniela912-del.github.io/Java-envio-de-cupons/) apresenta a interface com dados fictícios. Os formulários e as ações de exclusão ficam desativados; a demonstração não acessa a API nem dados reais.
+A demonstração no GitHub Pages está temporariamente indisponível: o endereço retorna 404 porque o Pages ainda não foi habilitado para o repositório. Para experimentar a aplicação, siga as instruções de execução local abaixo.
 
-O deploy da prévia é feito pelo GitHub Actions quando há alterações em `src/main/resources/static` na branch `main`.
+O workflow de publicação está em `.github/workflows/pages.yml`. Depois de habilitar o Pages com a origem **GitHub Actions**, ele publica os arquivos de `src/main/resources/static` quando executado manualmente ou após alterações nessa pasta na branch `main`.
 
 ## 🧰 Tecnologias
 
