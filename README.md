@@ -2,6 +2,10 @@
 
 Aplicação Spring Boot para cadastrar clientes e cupons e registrar envios de cupons. A interface web é servida pela própria aplicação em `http://localhost:8080`.
 
+## Demonstração visual
+
+O frontend está publicado no [GitHub Pages](https://daniela912-del.github.io/Java-envio-de-cupons/). A página usa registros fictícios e serve apenas como prévia visual: formulários e exclusões ficam desativados e nenhuma API ou dado real é acessado. O deploy é feito automaticamente pelo GitHub Actions quando os arquivos em `src/main/resources/static` mudam na branch `main`.
+
 ## Requisitos
 
 - Java 25

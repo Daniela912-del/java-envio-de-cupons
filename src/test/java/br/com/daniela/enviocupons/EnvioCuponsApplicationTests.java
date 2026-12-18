@@ -46,6 +46,8 @@ class EnvioCuponsApplicationTests {
 
         assertEquals(200, response.statusCode());
         assertTrue(response.body().contains("Cupons que aproximam."));
+        assertEquals(200, get("/app.js").statusCode());
+        assertEquals(200, get("/styles.css").statusCode());
     }
 
     @Test

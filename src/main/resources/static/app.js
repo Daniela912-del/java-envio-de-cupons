@@ -6,6 +6,41 @@ const routes = {
 
 const data = { clientes: [], cupons: [], envios: [] };
 const notice = document.querySelector("#notice");
+const demoMode = window.location.hostname.endsWith(".github.io");
+
+function showDemo() {
+    const now = new Date();
+    data.clientes = [
+        { id: "demo-client-1", nome: "Ana Silva", email: "ana@example.com", whatsapp: "11999999999" },
+        { id: "demo-client-2", nome: "Lucas Costa", email: "lucas@example.com", whatsapp: "11988888888" },
+        { id: "demo-client-3", nome: "Marina Alves", email: "marina@example.com", whatsapp: "11977777777" }
+    ];
+    data.cupons = [
+        { id: "demo-coupon-1", codigo: "BEMVINDO10", descontoPercentual: 10, status: "ATIVO" },
+        { id: "demo-coupon-2", codigo: "VERAO25", descontoPercentual: 25, status: "ATIVO" },
+        { id: "demo-coupon-3", codigo: "RASCUNHO5", descontoPercentual: 5, status: "RASCUNHO" }
+    ];
+    data.envios = [
+        { id: "demo-send-1", cliente: data.clientes[0], cupom: data.cupons[0], dataEnvio: now.toISOString(), status: "ENTREGUE" },
+        { id: "demo-send-2", cliente: data.clientes[1], cupom: data.cupons[1], dataEnvio: new Date(now.getTime() - 3600000).toISOString(), status: "PENDENTE" }
+    ];
+
+    document.querySelector("#current-user").textContent = "Prévia";
+    document.querySelector("#current-user").hidden = false;
+    document.querySelector("#login-link").hidden = true;
+    document.querySelector("#logout-button").hidden = true;
+    document.querySelector("#stats").hidden = false;
+    document.querySelector("#workspace").hidden = false;
+    document.querySelector("#refresh-button").hidden = false;
+    document.querySelectorAll(".panel form").forEach(form => {
+        form.querySelectorAll("input, select, button").forEach(control => {
+            control.disabled = true;
+        });
+    });
+    render();
+    document.querySelectorAll(".delete-button").forEach(button => button.hidden = true);
+    showNotice("Demonstração visual com dados fictícios. Cadastros e envios não são salvos.", true);
+}
 
 async function request(path, options = {}) {
     const method = (options.method || "GET").toUpperCase();
@@ -256,6 +291,10 @@ document.querySelectorAll(".tab").forEach(tab => {
 
 document.querySelector("#refresh-button").addEventListener("click", async () => {
     clearNotice();
+    if (demoMode) {
+        showDemo();
+        return;
+    }
     try {
         await loadData();
         showNotice("Dados atualizados.", true);
@@ -293,4 +332,5 @@ async function initialize() {
     }
 }
 
-initialize();
+if (demoMode) showDemo();
+else initialize();
