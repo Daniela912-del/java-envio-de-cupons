@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f4">
+    <title>Cupons | Painel</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="/" aria-label="Cupons, início">
+        <span class="brand-mark" aria-hidden="true">%</span>
+        <span>cupons<span class="brand-period">.</span></span>
+    </a>
+    <div class="session-controls">
+        <span class="connection" id="current-user" hidden></span>
+        <a class="button button-secondary login-link" id="login-link" href="/login">Entrar</a>
+        <button class="button button-secondary logout-button" id="logout-button" type="button" hidden>Sair</button>
+    </div>
+</header>
+
+<main class="page">
+    <section class="intro">
+        <div>
+            <p class="eyebrow">PAINEL DE OPERAÇÕES</p>
+            <h1>Cupons que aproximam.</h1>
+            <p class="intro-copy">Gerencie seus clientes, ofertas e envios em um só lugar.</p>
+        </div>
+        <button class="button button-secondary" id="refresh-button" type="button" hidden>
+            <span aria-hidden="true">↻</span> Atualizar dados
+        </button>
+    </section>
+
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+    <section class="stats" id="stats" aria-label="Resumo" hidden>
+        <article class="stat-card">
+            <span class="stat-icon icon-lime" aria-hidden="true">♙</span>
+            <div><p>Clientes</p><strong id="client-count">—</strong></div>
+            <span class="stat-note">cadastrados</span>
+        </article>
+        <article class="stat-card">
+            <span class="stat-icon icon-blue" aria-hidden="true">％</span>
+            <div><p>Cupons ativos</p><strong id="coupon-count">—</strong></div>
+            <span class="stat-note">disponíveis</span>
+        </article>
+        <article class="stat-card">
+            <span class="stat-icon icon-peach" aria-hidden="true">↗</span>
+            <div><p>Envios</p><strong id="send-count">—</strong></div>
+            <span class="stat-note">registrados</span>
+        </article>
+    </section>
+
+    <section class="workspace" id="workspace" aria-label="Gerenciamento" hidden>
+        <nav class="tabs" aria-label="Seções do painel">
+            <button class="tab is-active" type="button" data-tab="clientes" aria-selected="true">Clientes</button>
+            <button class="tab" type="button" data-tab="cupons" aria-selected="false">Cupons</button>
+            <button class="tab" type="button" data-tab="envios" aria-selected="false">Envios</button>
+        </nav>
+
+        <section class="panel is-active" id="panel-clientes" data-panel="clientes">
+            <div class="section-heading">
+                <div><p class="eyebrow">SUA BASE</p><h2>Clientes</h2></div>
+                <span class="section-caption">Cadastre quem vai receber suas ofertas.</span>
+            </div>
+            <form class="form-grid" id="client-form">
+                <label>Nome<input name="nome" autocomplete="name" maxlength="150" placeholder="Ex.: Ana Silva" required></label>
+                <label>E-mail<input name="email" type="email" autocomplete="email" maxlength="255" placeholder="ana@email.com" required></label>
+                <label>WhatsApp<input name="whatsapp" type="tel" autocomplete="tel" maxlength="20" placeholder="11999999999" required></label>
+                <button class="button button-primary form-action" type="submit">Adicionar cliente <span aria-hidden="true">+</span></button>
+            </form>
+            <div class="table-wrap">
+                <table><thead><tr><th>CLIENTE</th><th>WHATSAPP</th><th>CADASTRO</th><th></th></tr></thead><tbody id="clients-table"></tbody></table>
+                <p class="empty-state" id="clients-empty" hidden>Nenhum cliente cadastrado ainda.</p>
+            </div>
+        </section>
+
+        <section class="panel" id="panel-cupons" data-panel="cupons" hidden>
+            <div class="section-heading">
+                <div><p class="eyebrow">SUAS OFERTAS</p><h2>Cupons</h2></div>
+                <span class="section-caption">Crie ofertas para compartilhar com seus clientes.</span>
+            </div>
+            <form class="form-grid coupon-form" id="coupon-form">
+                <label>Código<input name="codigo" maxlength="50" placeholder="Ex.: PROMO10" required></label>
+                <label>Desconto (%)<input name="descontoPercentual" type="number" min="0" max="100" step="0.01" placeholder="10" required></label>
+                <label>Status<select name="status"><option value="RASCUNHO">Rascunho</option><option value="ATIVO">Ativo</option><option value="INATIVO">Inativo</option></select></label>
+                <button class="button button-primary form-action" type="submit">Criar cupom <span aria-hidden="true">+</span></button>
+            </form>
+            <div class="table-wrap">
+                <table><thead><tr><th>CÓDIGO</th><th>DESCONTO</th><th>STATUS</th><th></th></tr></thead><tbody id="coupons-table"></tbody></table>
+                <p class="empty-state" id="coupons-empty" hidden>Nenhum cupom cadastrado ainda.</p>
+            </div>
+        </section>
+
+        <section class="panel" id="panel-envios" data-panel="envios" hidden>
+            <div class="section-heading">
+                <div><p class="eyebrow">FAÇA ACONTECER</p><h2>Envios</h2></div>
+                <span class="section-caption">Registre o envio de uma oferta para um cliente.</span>
+            </div>
+            <form class="form-grid send-form" id="send-form">
+                <label>Cliente<select name="clienteId" id="send-client" required><option value="">Selecione um cliente</option></select></label>
+                <label>Cupom ativo<select name="cupomId" id="send-coupon" required><option value="">Selecione um cupom</option></select></label>
+                <button class="button button-primary form-action" type="submit">Registrar envio <span aria-hidden="true">↗</span></button>
+            </form>
+            <p class="form-hint">Somente cupons ativos podem ser enviados.</p>
+            <div class="table-wrap">
+                <table><thead><tr><th>CLIENTE</th><th>CUPOM</th><th>DATA</th><th>STATUS</th><th></th></tr></thead><tbody id="sends-table"></tbody></table>
+                <p class="empty-state" id="sends-empty" hidden>Nenhum envio registrado ainda.</p>
+            </div>
+        </section>
+    </section>
+
+    <footer>Um jeito simples de cuidar de cada relacionamento.</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,296 @@
+const routes = {
+    clientes: "/api/clientes",
+    cupons: "/api/cupons",
+    envios: "/api/envios-cupons"
+};
+
+const data = { clientes: [], cupons: [], envios: [] };
+const notice = document.querySelector("#notice");
+
+async function request(path, options = {}) {
+    const method = (options.method || "GET").toUpperCase();
+    const unsafe = !["GET", "HEAD", "OPTIONS", "TRACE"].includes(method);
+    let csrfHeaders = {};
+    if (unsafe) {
+        const csrfResponse = await fetch("/api/auth/csrf");
+        if (!csrfResponse.ok) throw new Error("Não foi possível validar a sessão. Entre novamente.");
+        const csrf = await csrfResponse.json();
+        csrfHeaders = { [csrf.headerName]: csrf.token };
+    }
+
+    const response = await fetch(path, {
+        ...options,
+        method,
+        headers: {
+            ...(options.body ? { "Content-Type": "application/json" } : {}),
+            ...csrfHeaders,
+            ...options.headers
+        }
+    });
+
+    if (response.status === 204) return null;
+
+    const result = await response.json().catch(() => null);
+    if (!response.ok) {
+        const detail = response.status === 401
+            ? "Sua sessão expirou. Entre novamente para continuar."
+            : result?.message || result?.detail || `Erro HTTP ${response.status}`;
+        const error = new Error(detail);
+        error.status = response.status;
+        throw error;
+    }
+    return result;
+}
+
+function showNotice(message, success = false) {
+    notice.textContent = message;
+    notice.classList.toggle("success", success);
+    notice.hidden = false;
+}
+
+function clearNotice() {
+    notice.hidden = true;
+    notice.textContent = "";
+    notice.classList.remove("success");
+}
+
+function cell(row, value) {
+    const element = document.createElement("td");
+    element.textContent = value ?? "—";
+    row.append(element);
+    return element;
+}
+
+function makeBadge(value) {
+    const badge = document.createElement("span");
+    badge.className = `badge ${String(value || "").toLowerCase()}`;
+    badge.textContent = value || "—";
+    return badge;
+}
+
+function makeDeleteButton(resource, id, label) {
+    const button = document.createElement("button");
+    button.className = "delete-button";
+    button.type = "button";
+    button.textContent = "Excluir";
+    button.setAttribute("aria-label", `Excluir ${label}`);
+    button.addEventListener("click", async () => {
+        if (!window.confirm(`Deseja excluir ${label}?`)) return;
+        try {
+            await request(`${routes[resource]}/${encodeURIComponent(id)}`, { method: "DELETE" });
+            showNotice("Registro excluído.", true);
+            await loadData();
+        } catch (error) {
+            showNotice(error.message);
+        }
+    });
+    const wrapper = document.createElement("td");
+    wrapper.append(button);
+    return wrapper;
+}
+
+function renderClients() {
+    const table = document.querySelector("#clients-table");
+    table.replaceChildren();
+    for (const client of data.clientes) {
+        const row = document.createElement("tr");
+        const person = document.createElement("td");
+        const personWrap = document.createElement("div");
+        personWrap.className = "person-cell";
+        const avatar = document.createElement("span");
+        avatar.className = "avatar";
+        avatar.textContent = (client.nome || "?").trim().charAt(0).toUpperCase();
+        const details = document.createElement("span");
+        details.append(document.createTextNode(client.nome || "Sem nome"));
+        const email = document.createElement("span");
+        email.className = "subtle";
+        email.textContent = client.email || "";
+        details.append(email);
+        personWrap.append(avatar, details);
+        person.append(personWrap);
+        row.append(person);
+        cell(row, client.whatsapp);
+        cell(row, client.id);
+        row.append(makeDeleteButton("clientes", client.id, client.nome || "cliente"));
+        table.append(row);
+    }
+    document.querySelector("#clients-empty").hidden = data.clientes.length > 0;
+}
+
+function renderCoupons() {
+    const table = document.querySelector("#coupons-table");
+    table.replaceChildren();
+    for (const coupon of data.cupons) {
+        const row = document.createElement("tr");
+        cell(row, coupon.codigo);
+        cell(row, `${coupon.descontoPercentual}%`);
+        const status = document.createElement("td");
+        status.append(makeBadge(coupon.status));
+        row.append(status);
+        row.append(makeDeleteButton("cupons", coupon.id, `cupom ${coupon.codigo}`));
+        table.append(row);
+    }
+    document.querySelector("#coupons-empty").hidden = data.cupons.length > 0;
+}
+
+function renderSends() {
+    const table = document.querySelector("#sends-table");
+    table.replaceChildren();
+    for (const send of data.envios) {
+        const row = document.createElement("tr");
+        cell(row, send.cliente?.nome);
+        cell(row, send.cupom?.codigo);
+        cell(row, send.dataEnvio ? new Date(send.dataEnvio).toLocaleString("pt-BR") : "—");
+        const status = document.createElement("td");
+        status.append(makeBadge(send.status));
+        row.append(status);
+        row.append(makeDeleteButton("envios", send.id, "envio"));
+        table.append(row);
+    }
+    document.querySelector("#sends-empty").hidden = data.envios.length > 0;
+}
+
+function renderOptions(select, items, placeholder, labelFor) {
+    const previous = select.value;
+    select.replaceChildren(new Option(placeholder, ""));
+    for (const item of items) {
+        select.add(new Option(labelFor(item), item.id));
+    }
+    if (items.some(item => item.id === previous)) select.value = previous;
+}
+
+function render() {
+    document.querySelector("#client-count").textContent = data.clientes.length;
+    document.querySelector("#coupon-count").textContent =
+        data.cupons.filter(coupon => coupon.status === "ATIVO").length;
+    document.querySelector("#send-count").textContent = data.envios.length;
+    renderClients();
+    renderCoupons();
+    renderSends();
+    renderOptions(
+        document.querySelector("#send-client"),
+        data.clientes,
+        "Selecione um cliente",
+        client => `${client.nome} · ${client.email}`
+    );
+    renderOptions(
+        document.querySelector("#send-coupon"),
+        data.cupons.filter(coupon => coupon.status === "ATIVO"),
+        "Selecione um cupom ativo",
+        coupon => `${coupon.codigo} · ${coupon.descontoPercentual}%`
+    );
+}
+
+async function loadData() {
+    const [clientes, cupons, envios] = await Promise.all([
+        request(routes.clientes),
+        request(routes.cupons),
+        request(routes.envios)
+    ]);
+    data.clientes = clientes;
+    data.cupons = cupons;
+    data.envios = envios;
+    render();
+}
+
+async function submitForm(form, path, transform, successMessage) {
+    const submit = form.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    clearNotice();
+    try {
+        await request(path, {
+            method: "POST",
+            body: JSON.stringify(transform(new FormData(form)))
+        });
+        form.reset();
+        showNotice(successMessage, true);
+        await loadData();
+    } catch (error) {
+        showNotice(error.message);
+    } finally {
+        submit.disabled = false;
+    }
+}
+
+document.querySelector("#client-form").addEventListener("submit", event => {
+    event.preventDefault();
+    submitForm(event.currentTarget, routes.clientes, form => ({
+        nome: form.get("nome"),
+        email: form.get("email"),
+        whatsapp: form.get("whatsapp")
+    }), "Cliente cadastrado.");
+});
+
+document.querySelector("#coupon-form").addEventListener("submit", event => {
+    event.preventDefault();
+    submitForm(event.currentTarget, routes.cupons, form => ({
+        codigo: form.get("codigo"),
+        descontoPercentual: Number(form.get("descontoPercentual")),
+        status: form.get("status")
+    }), "Cupom criado.");
+});
+
+document.querySelector("#send-form").addEventListener("submit", event => {
+    event.preventDefault();
+    submitForm(event.currentTarget, routes.envios, form => ({
+        clienteId: form.get("clienteId"),
+        cupomId: form.get("cupomId")
+    }), "Envio registrado.");
+});
+
+document.querySelectorAll(".tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(item => {
+            const active = item === tab;
+            item.classList.toggle("is-active", active);
+            item.setAttribute("aria-selected", String(active));
+        });
+        document.querySelectorAll(".panel").forEach(panel => {
+            const active = panel.dataset.panel === tab.dataset.tab;
+            panel.classList.toggle("is-active", active);
+            panel.hidden = !active;
+        });
+        clearNotice();
+    });
+});
+
+document.querySelector("#refresh-button").addEventListener("click", async () => {
+    clearNotice();
+    try {
+        await loadData();
+        showNotice("Dados atualizados.", true);
+    } catch (error) {
+        showNotice(error.message);
+    }
+});
+
+document.querySelector("#logout-button").addEventListener("click", async () => {
+    try {
+        await request("/logout", { method: "POST" });
+        window.location.assign("/login?logout");
+    } catch (error) {
+        showNotice(error.message);
+    }
+});
+
+async function initialize() {
+    try {
+        const user = await request("/api/auth/me");
+        document.querySelector("#current-user").textContent = user.username;
+        document.querySelector("#current-user").hidden = false;
+        document.querySelector("#login-link").hidden = true;
+        document.querySelector("#logout-button").hidden = false;
+        document.querySelector("#stats").hidden = false;
+        document.querySelector("#workspace").hidden = false;
+        document.querySelector("#refresh-button").hidden = false;
+        await loadData();
+    } catch (error) {
+        if (error.status === 401) {
+            showNotice("Entre para acessar e gerenciar os dados.");
+            return;
+        }
+        showNotice(`Não foi possível carregar o painel: ${error.message}`);
+    }
+}
+
+initialize();
