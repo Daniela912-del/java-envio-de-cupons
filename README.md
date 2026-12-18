@@ -13,7 +13,7 @@ A aplicação lê as credenciais do PostgreSQL das variáveis de ambiente `POSTG
 
 O `.env` é texto sem criptografia: restrinja o acesso ao computador e não o envie em commits ou mensagens. O arquivo `.env.example` contém apenas valores demonstrativos; copie as variáveis para seu `.env` e substitua os valores de exemplo. Se uma senha real já tiver sido compartilhada ou versionada, troque-a.
 
-Esta aplicação ainda não implementa autenticação/autorização de usuários. Use-a apenas em ambiente confiável; não exponha a API diretamente à internet antes de adicionar controle de acesso e HTTPS.
+As rotas da API exigem login por sessão. Não exponha a aplicação à internet sem HTTPS e sem revisar as configurações de implantação e acesso.
 
 ## Executar localmente
 
