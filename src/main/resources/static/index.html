@@ -69,10 +69,11 @@
                 <label>Nome<input name="nome" autocomplete="name" maxlength="150" placeholder="Ex.: Ana Silva" required></label>
                 <label>E-mail<input name="email" type="email" autocomplete="email" maxlength="255" placeholder="ana@email.com" required></label>
                 <label>WhatsApp<input name="whatsapp" type="tel" autocomplete="tel" maxlength="20" placeholder="11999999999" required></label>
+                <label class="consent-label"><input name="whatsappOptIn" type="checkbox" required> O cliente autorizou receber ofertas pelo WhatsApp</label>
                 <button class="button button-primary form-action" type="submit">Adicionar cliente <span aria-hidden="true">+</span></button>
             </form>
             <div class="table-wrap">
-                <table><thead><tr><th>CLIENTE</th><th>WHATSAPP</th><th>CADASTRO</th><th></th></tr></thead><tbody id="clients-table"></tbody></table>
+                <table><thead><tr><th>CLIENTE</th><th>WHATSAPP</th><th>OPT-IN</th><th></th></tr></thead><tbody id="clients-table"></tbody></table>
                 <p class="empty-state" id="clients-empty" hidden>Nenhum cliente cadastrado ainda.</p>
             </div>
         </section>
@@ -102,9 +103,9 @@
             <form class="form-grid send-form" id="send-form">
                 <label>Cliente<select name="clienteId" id="send-client" required><option value="">Selecione um cliente</option></select></label>
                 <label>Cupom ativo<select name="cupomId" id="send-coupon" required><option value="">Selecione um cupom</option></select></label>
-                <button class="button button-primary form-action" type="submit">Registrar envio <span aria-hidden="true">↗</span></button>
+                <button class="button button-primary form-action" type="submit">Enviar pelo WhatsApp <span aria-hidden="true">↗</span></button>
             </form>
-            <p class="form-hint">Somente cupons ativos podem ser enviados.</p>
+            <p class="form-hint">O envio usa o modelo aprovado da Meta e somente cupons ativos.</p>
             <div class="table-wrap">
                 <table><thead><tr><th>CLIENTE</th><th>CUPOM</th><th>DATA</th><th>STATUS</th><th></th></tr></thead><tbody id="sends-table"></tbody></table>
                 <p class="empty-state" id="sends-empty" hidden>Nenhum envio registrado ainda.</p>

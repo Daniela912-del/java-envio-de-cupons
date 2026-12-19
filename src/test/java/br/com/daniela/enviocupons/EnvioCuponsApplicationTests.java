@@ -1,8 +1,10 @@
 package br.com.daniela.enviocupons;
 
 import org.junit.jupiter.api.Test;
+import br.com.daniela.enviocupons.service.WhatsAppSender;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -40,6 +42,9 @@ class EnvioCuponsApplicationTests {
     @Value("${local.server.port}")
     private int port;
 
+    @MockitoBean
+    private WhatsAppSender whatsAppSender;
+
     @Test
     void serveFrontend() throws Exception {
         HttpResponse<String> response = get("/");
@@ -75,13 +80,15 @@ class EnvioCuponsApplicationTests {
                 Map.of(
                         "nome", "Ana Silva",
                         "email", "ana.integration@example.com",
-                        "whatsapp", "11999999999"
+                        "whatsapp", "11999999999",
+                        "whatsappOptIn", true
                 ),
                 csrf
         );
         assertEquals(201, clientResponse.statusCode(), clientResponse.body());
         JsonNode client = objectMapper.readTree(clientResponse.body());
         assertNotNull(client);
+        assertTrue(client.get("whatsappOptIn").asBoolean());
         String clientId = client.get("id").asString();
 
         HttpResponse<String> couponResponse = post(
@@ -107,7 +114,7 @@ class EnvioCuponsApplicationTests {
         assertEquals(201, sendResponse.statusCode());
         JsonNode send = objectMapper.readTree(sendResponse.body());
         assertNotNull(send);
-        assertEquals("PENDENTE", send.get("status").asString());
+        assertEquals("ENVIADO", send.get("status").asString());
         assertEquals("INTEGRA10", send.get("cupom").get("codigo").asString());
     }
 

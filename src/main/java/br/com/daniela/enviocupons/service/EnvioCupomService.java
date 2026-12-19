@@ -13,29 +13,45 @@ import br.com.daniela.enviocupons.domain.repository.EnvioCupomRepository;
 import br.com.daniela.enviocupons.infrastructure.web.exception.ResourceNotFoundException;
 import java.util.List;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class EnvioCupomService {
+   private static final Logger LOGGER = LoggerFactory.getLogger(EnvioCupomService.class);
    private final EnvioCupomRepository envioRepository;
    private final ClienteRepository clienteRepository;
    private final CupomRepository cupomRepository;
+   private final WhatsAppSender whatsAppSender;
 
-   public EnvioCupomService(EnvioCupomRepository envioRepository, ClienteRepository clienteRepository, CupomRepository cupomRepository) {
+   public EnvioCupomService(EnvioCupomRepository envioRepository, ClienteRepository clienteRepository, CupomRepository cupomRepository, WhatsAppSender whatsAppSender) {
       this.envioRepository = envioRepository;
       this.clienteRepository = clienteRepository;
       this.cupomRepository = cupomRepository;
+      this.whatsAppSender = whatsAppSender;
    }
 
    @Transactional
    public EnvioCupom criar(ClienteId clienteId, CupomId cupomId) {
       Cliente cliente = (Cliente)this.clienteRepository.buscarPorId(clienteId).orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado"));
       Cupom cupom = (Cupom)this.cupomRepository.buscarPorId(cupomId).orElseThrow(() -> new ResourceNotFoundException("Cupom não encontrado"));
+      if (!cliente.isWhatsappOptIn()) {
+         throw new IllegalStateException("O cliente precisa autorizar o recebimento de mensagens pelo WhatsApp");
+      }
       if (cupom.getStatus() != CupomStatus.ATIVO) {
          throw new IllegalStateException("O cupom precisa estar ativo para ser enviado");
       } else {
          EnvioCupom envio = new EnvioCupom(cliente, cupom);
+         this.envioRepository.salvar(envio);
+         try {
+            this.whatsAppSender.enviar(cliente, cupom);
+            envio.marcarComoEnviado();
+         } catch (WhatsAppSendException exception) {
+            LOGGER.warn("Falha ao enviar cupom pelo WhatsApp: {}", exception.getMessage());
+            envio.marcarComoFalha();
+         }
          return this.envioRepository.salvar(envio);
       }
    }

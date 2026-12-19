@@ -23,6 +23,11 @@ public class ClienteService {
         return repository.salvar(new Cliente(nome, email, whatsapp));
     }
 
+    @Transactional
+    public Cliente criar(String nome, String email, String whatsapp, boolean whatsappOptIn) {
+        return repository.salvar(new Cliente(nome, email, whatsapp, whatsappOptIn));
+    }
+
     @Transactional(readOnly = true)
     public Optional<Cliente> buscarPorId(ClienteId id) {
         return repository.buscarPorId(id);

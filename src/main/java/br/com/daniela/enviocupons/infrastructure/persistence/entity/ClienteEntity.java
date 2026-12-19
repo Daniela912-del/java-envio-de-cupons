@@ -32,6 +32,8 @@ public class ClienteEntity {
       length = 20
    )
    private String whatsapp;
+   @Column(name = "whatsapp_opt_in")
+   private Boolean whatsappOptIn;
 
    public UUID getId() {
       return this.id;
@@ -49,6 +51,10 @@ public class ClienteEntity {
       return this.whatsapp;
    }
 
+   public Boolean getWhatsappOptIn() {
+      return this.whatsappOptIn;
+   }
+
    public void setId(UUID id) {
       this.id = id;
    }
@@ -63,5 +69,9 @@ public class ClienteEntity {
 
    public void setWhatsapp(String whatsapp) {
       this.whatsapp = whatsapp;
+   }
+
+   public void setWhatsappOptIn(Boolean whatsappOptIn) {
+      this.whatsappOptIn = whatsappOptIn;
    }
 }

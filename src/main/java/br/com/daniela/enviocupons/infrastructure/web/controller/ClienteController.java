@@ -28,7 +28,8 @@ public class ClienteController {
         return ClienteResponse.from(service.criar(
                 request.nome(),
                 request.email(),
-                request.whatsapp()
+                request.whatsapp(),
+                request.whatsappOptIn()
         ));
     }
 

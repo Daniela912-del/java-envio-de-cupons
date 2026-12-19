@@ -14,10 +14,11 @@ public final class ClienteMapper {
       entity.setNome(cliente.getNome());
       entity.setEmail(cliente.getEmail());
       entity.setWhatsapp(cliente.getWhatsapp());
+      entity.setWhatsappOptIn(cliente.isWhatsappOptIn());
       return entity;
    }
 
    public static Cliente toDomain(ClienteEntity entity) {
-      return new Cliente(new ClienteId(entity.getId()), entity.getNome(), entity.getEmail(), entity.getWhatsapp());
+      return new Cliente(new ClienteId(entity.getId()), entity.getNome(), entity.getEmail(), entity.getWhatsapp(), Boolean.TRUE.equals(entity.getWhatsappOptIn()));
    }
 }

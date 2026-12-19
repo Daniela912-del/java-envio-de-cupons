@@ -46,4 +46,12 @@ public class EnvioCupom {
    public EnvioCupomStatus getStatus() {
       return this.status;
    }
+
+   public void marcarComoEnviado() {
+      this.status = EnvioCupomStatus.ENVIADO;
+   }
+
+   public void marcarComoFalha() {
+      this.status = EnvioCupomStatus.FALHA;
+   }
 }

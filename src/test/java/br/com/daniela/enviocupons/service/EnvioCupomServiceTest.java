@@ -27,6 +27,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
 
 @ExtendWith(MockitoExtension.class)
 class EnvioCupomServiceTest {
@@ -40,6 +42,9 @@ class EnvioCupomServiceTest {
     @Mock
     private CupomRepository cupomRepository;
 
+    @Mock
+    private WhatsAppSender whatsAppSender;
+
     @InjectMocks
     private EnvioCupomService service;
 
@@ -48,7 +53,7 @@ class EnvioCupomServiceTest {
 
     @BeforeEach
     void setUp() {
-        cliente = new Cliente("Ana Silva", "ana@example.com", "11999999999");
+        cliente = new Cliente("Ana Silva", "ana@example.com", "11999999999", true);
         cupomAtivo = new Cupom(
                 new CupomId(),
                 "PROMO10",
@@ -67,8 +72,23 @@ class EnvioCupomServiceTest {
 
         assertEquals(cliente.getId(), envio.getCliente().getId());
         assertEquals(cupomAtivo.getId(), envio.getCupom().getId());
-        assertEquals(EnvioCupomStatus.PENDENTE, envio.getStatus());
-        verify(envioRepository).salvar(envio);
+        assertEquals(EnvioCupomStatus.ENVIADO, envio.getStatus());
+        verify(whatsAppSender).enviar(cliente, cupomAtivo);
+        verify(envioRepository, times(2)).salvar(envio);
+    }
+
+    @Test
+    void criarRegistraFalhaQuandoWhatsAppRecusaEnvio() {
+        when(clienteRepository.buscarPorId(cliente.getId())).thenReturn(Optional.of(cliente));
+        when(cupomRepository.buscarPorId(cupomAtivo.getId())).thenReturn(Optional.of(cupomAtivo));
+        when(envioRepository.salvar(any(EnvioCupom.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        doThrow(new WhatsAppSendException("Falha simulada"))
+                .when(whatsAppSender).enviar(cliente, cupomAtivo);
+
+        EnvioCupom envio = service.criar(cliente.getId(), cupomAtivo.getId());
+
+        assertEquals(EnvioCupomStatus.FALHA, envio.getStatus());
+        verify(envioRepository, times(2)).salvar(envio);
     }
 
     @Test
@@ -82,6 +102,7 @@ class EnvioCupomServiceTest {
         );
 
         verify(envioRepository, never()).salvar(any(EnvioCupom.class));
+        verify(whatsAppSender, never()).enviar(any(), any());
     }
 
     @Test
@@ -115,5 +136,20 @@ class EnvioCupomServiceTest {
         );
 
         verify(envioRepository, never()).salvar(any(EnvioCupom.class));
+    }
+
+    @Test
+    void criarFalhaQuandoClienteNaoAutorizouWhatsApp() {
+        Cliente clienteSemAutorizacao = new Cliente("Ana Silva", "ana@example.com", "11999999999");
+        when(clienteRepository.buscarPorId(clienteSemAutorizacao.getId())).thenReturn(Optional.of(clienteSemAutorizacao));
+        when(cupomRepository.buscarPorId(cupomAtivo.getId())).thenReturn(Optional.of(cupomAtivo));
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.criar(clienteSemAutorizacao.getId(), cupomAtivo.getId())
+        );
+
+        verify(envioRepository, never()).salvar(any(EnvioCupom.class));
+        verify(whatsAppSender, never()).enviar(any(), any());
     }
 }

@@ -11,9 +11,9 @@ const demoMode = window.location.hostname.endsWith(".github.io");
 function showDemo() {
     const now = new Date();
     data.clientes = [
-        { id: "demo-client-1", nome: "Ana Silva", email: "ana@example.com", whatsapp: "11999999999" },
-        { id: "demo-client-2", nome: "Lucas Costa", email: "lucas@example.com", whatsapp: "11988888888" },
-        { id: "demo-client-3", nome: "Marina Alves", email: "marina@example.com", whatsapp: "11977777777" }
+        { id: "demo-client-1", nome: "Ana Silva", email: "ana@example.com", whatsapp: "11999999999", whatsappOptIn: true },
+        { id: "demo-client-2", nome: "Lucas Costa", email: "lucas@example.com", whatsapp: "11988888888", whatsappOptIn: true },
+        { id: "demo-client-3", nome: "Marina Alves", email: "marina@example.com", whatsapp: "11977777777", whatsappOptIn: true }
     ];
     data.cupons = [
         { id: "demo-coupon-1", codigo: "BEMVINDO10", descontoPercentual: 10, status: "ATIVO" },
@@ -145,7 +145,7 @@ function renderClients() {
         person.append(personWrap);
         row.append(person);
         cell(row, client.whatsapp);
-        cell(row, client.id);
+        cell(row, client.whatsappOptIn ? "Autorizado" : "Sem autorização");
         row.append(makeDeleteButton("clientes", client.id, client.nome || "cliente"));
         table.append(row);
     }
@@ -202,10 +202,11 @@ function render() {
     renderClients();
     renderCoupons();
     renderSends();
+    const clientesAutorizados = data.clientes.filter(client => client.whatsappOptIn);
     renderOptions(
         document.querySelector("#send-client"),
-        data.clientes,
-        "Selecione um cliente",
+        clientesAutorizados,
+        clientesAutorizados.length ? "Selecione um cliente autorizado" : "Nenhum cliente autorizou WhatsApp",
         client => `${client.nome} · ${client.email}`
     );
     renderOptions(
@@ -233,12 +234,16 @@ async function submitForm(form, path, transform, successMessage) {
     submit.disabled = true;
     clearNotice();
     try {
-        await request(path, {
+        const result = await request(path, {
             method: "POST",
             body: JSON.stringify(transform(new FormData(form)))
         });
         form.reset();
-        showNotice(successMessage, true);
+        if (path === routes.envios && result?.status === "FALHA") {
+            showNotice("O WhatsApp não aceitou o envio. Confira o modelo aprovado e a configuração da Meta.");
+        } else {
+            showNotice(successMessage, true);
+        }
         await loadData();
     } catch (error) {
         showNotice(error.message);
@@ -252,7 +257,8 @@ document.querySelector("#client-form").addEventListener("submit", event => {
     submitForm(event.currentTarget, routes.clientes, form => ({
         nome: form.get("nome"),
         email: form.get("email"),
-        whatsapp: form.get("whatsapp")
+        whatsapp: form.get("whatsapp"),
+        whatsappOptIn: form.get("whatsappOptIn") === "on"
     }), "Cliente cadastrado.");
 });
 
@@ -270,7 +276,7 @@ document.querySelector("#send-form").addEventListener("submit", event => {
     submitForm(event.currentTarget, routes.envios, form => ({
         clienteId: form.get("clienteId"),
         cupomId: form.get("cupomId")
-    }), "Envio registrado.");
+    }), "Cupom enviado pelo WhatsApp.");
 });
 
 document.querySelectorAll(".tab").forEach(tab => {

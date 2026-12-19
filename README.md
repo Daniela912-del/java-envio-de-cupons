@@ -13,13 +13,13 @@
 
 </div>
 
-Aplicação web e API REST para cadastrar clientes, gerenciar cupons de desconto e registrar envios. A interface é servida pelo backend e pode ser acessada localmente em `http://localhost:8080`.
+Aplicação web e API REST para cadastrar clientes, gerenciar cupons de desconto e enviar ofertas pelo WhatsApp. A interface é servida pelo backend e pode ser acessada localmente em `http://localhost:8080`.
 
 ## ✨ Funcionalidades
 
-- **Clientes:** cadastrar, consultar, listar e excluir contatos.
+- **Clientes:** cadastrar, consultar, listar e excluir contatos com registro de autorização para WhatsApp.
 - **Cupons:** definir código, percentual de desconto e status.
-- **Envios:** associar cupons ativos aos clientes e consultar o histórico.
+- **Envios:** enviar cupons ativos pela Meta WhatsApp Cloud API e consultar o histórico.
 - **Segurança:** autenticação por sessão, proteção CSRF e validação dos dados.
 
 ## 🖥️ Demonstração
@@ -27,6 +27,20 @@ Aplicação web e API REST para cadastrar clientes, gerenciar cupons de desconto
 A demonstração no GitHub Pages está temporariamente indisponível: o endereço retorna 404 porque o Pages ainda não foi habilitado para o repositório. Para experimentar a aplicação, siga as instruções de execução local abaixo.
 
 O workflow de publicação está em `.github/workflows/pages.yml`. Depois de habilitar o Pages com a origem **GitHub Actions**, ele publica os arquivos de `src/main/resources/static` quando executado manualmente ou após alterações nessa pasta na branch `main`.
+
+## ☁️ Publicação no Render e Vercel
+
+O Vercel publica a interface estática definida em `vercel.json`; ele não executa esta API Java nem hospeda o PostgreSQL. O `Dockerfile` e `render.yaml` preparam o backend Spring Boot para o Render. O Blueprint cria somente o serviço web: crie o PostgreSQL no Render separadamente, escolhendo um plano e uma região adequados, para não provisionar um recurso com custo sem sua confirmação. Confira os limites, a retenção dos dados e os custos do plano antes de cadastrar dados reais. No plano gratuito, o backend suspende após 15 minutos sem tráfego e pode levar cerca de um minuto para reativar; o PostgreSQL gratuito expira após 30 dias. Para uso real contínuo e dados de clientes, escolha planos com disponibilidade e retenção adequadas.
+
+Crie primeiro o PostgreSQL no Render e depois crie um Blueprint a partir deste repositório. Nos campos solicitados pelo Blueprint, use o host interno, a porta (`5432`), o nome do banco, usuário e senha fornecidos pelo PostgreSQL do Render. Informe também `APP_USERNAME`, `APP_PASSWORD` (mínimo de 12 caracteres), `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_TEMPLATE_NAME`; os valores com `sync: false` são configurados no Render e não ficam salvos neste repositório. O Render fornece `PORT`; `SESSION_COOKIE_SECURE` e as configurações padrão do modelo já estão no Blueprint.
+
+Após o backend ficar disponível, copie sua URL HTTPS pública (sem barra final) para `BACKEND_URL` nas variáveis do projeto Vercel e faça novo deploy. O Vercel encaminha `/api/**`, `/login` e `/logout` para o backend, mantendo a interface e a sessão no mesmo domínio. Nunca coloque o token da Meta no Vercel.
+
+## 📲 Envio real pelo WhatsApp
+
+O envio usa a Meta WhatsApp Cloud API por meio de um modelo aprovado. Configure no backend `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_TEMPLATE_NAME`; opcionalmente, defina `WHATSAPP_TEMPLATE_LANGUAGE` (padrão `pt_BR`) e `WHATSAPP_API_VERSION` (padrão `v25.0`). Crie e aprove na Meta um modelo com três parâmetros de corpo, nesta ordem: nome do cliente, código do cupom e percentual do desconto. O telefone deve ser brasileiro com DDD; o sistema acrescenta o DDI `55` quando necessário. O formulário exige que o responsável confirme que o cliente autorizou receber ofertas, e o backend bloqueia envios sem esse opt-in.
+
+Envie mensagens somente a contatos que deram consentimento para receber comunicações no WhatsApp. O histórico fica como `ENVIADO` quando a Meta aceita a solicitação e `FALHA` quando a chamada é recusada ou não está configurada; `ENVIADO` não significa confirmação de leitura ou entrega final.
 
 ## 🧰 Tecnologias
 
@@ -97,7 +111,7 @@ Todas as rotas em `/api/**` exigem uma sessão autenticada, exceto `GET /api/aut
 | `GET` | `/api/cupons/{id}` | Buscar cupom por UUID |
 | `GET` | `/api/cupons/codigo/{codigo}` | Buscar cupom pelo código |
 | `DELETE` | `/api/cupons/{id}` | Excluir cupom |
-| `POST` | `/api/envios-cupons` | Registrar envio |
+| `POST` | `/api/envios-cupons` | Enviar cupom pelo WhatsApp e registrar o resultado |
 | `GET` | `/api/envios-cupons` | Listar envios |
 | `GET` | `/api/envios-cupons/{id}` | Buscar envio por UUID |
 | `GET` | `/api/envios-cupons/cliente/{clienteId}` | Listar envios de um cliente |
@@ -113,7 +127,8 @@ Todas as rotas em `/api/**` exigem uma sessão autenticada, exceto `GET /api/aut
 {
   "nome": "Ana Silva",
   "email": "ana@example.com",
-  "whatsapp": "11999999999"
+  "whatsapp": "11999999999",
+  "whatsappOptIn": true
 }
 ```
 
@@ -127,7 +142,7 @@ Todas as rotas em `/api/**` exigem uma sessão autenticada, exceto `GET /api/aut
 }
 ```
 
-**Registrar envio** — requer um cliente existente e um cupom com status `ATIVO`.
+**Enviar cupom** — requer um cliente existente com `whatsappOptIn: true`, um cupom `ATIVO` e a integração Meta configurada.
 
 ```json
 {
