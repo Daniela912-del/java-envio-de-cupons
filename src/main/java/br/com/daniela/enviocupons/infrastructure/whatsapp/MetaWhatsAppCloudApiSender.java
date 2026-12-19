@@ -6,6 +6,7 @@ import br.com.daniela.enviocupons.service.WhatsAppSendException;
 import br.com.daniela.enviocupons.service.WhatsAppSender;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -23,6 +24,7 @@ public class MetaWhatsAppCloudApiSender implements WhatsAppSender {
    private final String templateLanguage;
    private final String apiVersion;
 
+   @Autowired
    public MetaWhatsAppCloudApiSender(
          @Value("${WHATSAPP_ACCESS_TOKEN:}") String accessToken,
          @Value("${WHATSAPP_PHONE_NUMBER_ID:}") String phoneNumberId,
