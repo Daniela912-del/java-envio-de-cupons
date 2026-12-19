@@ -28,7 +28,25 @@ A demonstração no GitHub Pages está temporariamente indisponível: o endereç
 
 O workflow de publicação está em `.github/workflows/pages.yml`. Depois de habilitar o Pages com a origem **GitHub Actions**, ele publica os arquivos de `src/main/resources/static` quando executado manualmente ou após alterações nessa pasta na branch `main`.
 
-## ☁️ Publicação no Render e Vercel
+## ☁️ Publicação no Railway, Render e Vercel
+
+### Railway
+
+O Railway detecta o `Dockerfile` da raiz e fornece a variável `PORT`, já usada pela aplicação. Crie um projeto conectado à branch `main` deste repositório e adicione um serviço PostgreSQL ao mesmo projeto. No serviço da aplicação, configure estas referências para o serviço de banco (substitua `Postgres` pelo nome exato do serviço, se for diferente):
+
+| Variável no serviço da aplicação | Valor |
+|---|---|
+| `PGHOST` | `${{Postgres.PGHOST}}` |
+| `PGPORT` | `${{Postgres.PGPORT}}` |
+| `PGDATABASE` | `${{Postgres.PGDATABASE}}` |
+| `PGUSER` | `${{Postgres.PGUSER}}` |
+| `PGPASSWORD` | `${{Postgres.PGPASSWORD}}` |
+
+Defina também `APP_USERNAME` e `APP_PASSWORD` (mínimo de 12 caracteres) para o login, e `SESSION_COOKIE_SECURE=true` para usar o cookie de sessão com HTTPS. Configure `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_TEMPLATE_NAME` somente se for usar o envio real pelo WhatsApp. A aplicação aceita as variáveis nativas `PG*`; se `POSTGRES_*` ou `SPRING_DATASOURCE_URL` também estiverem definidas, elas têm prioridade e precisam apontar ao mesmo banco. Configure referências e segredos somente no painel do Railway, nunca neste repositório.
+
+Após o deploy, gere um domínio público nas configurações de rede do serviço web e teste o login. A rota `/` serve a interface e pode ser usada como health check.
+
+### Render e Vercel
 
 O Vercel publica a interface estática definida em `vercel.json`; ele não executa esta API Java nem hospeda o PostgreSQL. O `Dockerfile` e `render.yaml` preparam o backend Spring Boot para o Render. O Blueprint cria somente o serviço web: crie o PostgreSQL no Render separadamente, escolhendo um plano e uma região adequados, para não provisionar um recurso com custo sem sua confirmação. Confira os limites, a retenção dos dados e os custos do plano antes de cadastrar dados reais. No plano gratuito, o backend suspende após 15 minutos sem tráfego e pode levar cerca de um minuto para reativar; o PostgreSQL gratuito expira após 30 dias. Para uso real contínuo e dados de clientes, escolha planos com disponibilidade e retenção adequadas.
 
