@@ -1,6 +1,6 @@
 <div align="center">
 
-<h1>🎟️ Envio de Cupons</h1>
+<h1>🎟️ Envio de Cupons | API REST com Java, Spring Boot e PostgreSQL</h1>
 
 <p><strong>Clientes, ofertas e envios organizados em um só lugar.</strong></p>
 
