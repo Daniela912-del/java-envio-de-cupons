@@ -17,6 +17,7 @@ import org.springframework.web.client.RestClientResponseException;
 
 @Component
 public class MetaWhatsAppCloudApiSender implements WhatsAppSender {
+   private static final int MAX_RESPONSE_ERROR_LENGTH = 1000;
    private final RestClient restClient;
    private final String accessToken;
    private final String phoneNumberId;
@@ -81,10 +82,25 @@ public class MetaWhatsAppCloudApiSender implements WhatsAppSender {
                .retrieve()
                .toBodilessEntity();
       } catch (RestClientResponseException exception) {
-         throw new WhatsAppSendException("A Meta recusou o envio (HTTP " + exception.getStatusCode().value() + ").", exception);
+         throw new WhatsAppSendException(
+               "A Meta recusou o envio (HTTP " + exception.getStatusCode().value() + "): "
+                     + detalhesErroMeta(exception.getResponseBodyAsString()),
+               exception);
       } catch (RestClientException exception) {
          throw new WhatsAppSendException("Não foi possível conectar à Meta para enviar o cupom.", exception);
       }
+   }
+
+   private String detalhesErroMeta(String responseBody) {
+      if (responseBody == null || responseBody.isBlank()) {
+         return "a resposta não contém detalhes de erro";
+      }
+
+      String detalhes = responseBody.replaceAll("[\\r\\n\\t]", " ").trim();
+      if (detalhes.length() > MAX_RESPONSE_ERROR_LENGTH) {
+         detalhes = detalhes.substring(0, MAX_RESPONSE_ERROR_LENGTH) + "...";
+      }
+      return "resposta da Meta: " + detalhes;
    }
 
    private void validarConfiguracao() {
