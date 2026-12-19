@@ -25,8 +25,8 @@
     <section class="intro">
         <div>
             <p class="eyebrow">PAINEL DE OPERAÇÕES</p>
-            <h1>Cupons que aproximam.</h1>
-            <p class="intro-copy">Gerencie seus clientes, ofertas e envios em um só lugar.</p>
+            <h1>Envie seu próximo cupom.</h1>
+            <p class="intro-copy">Escolha uma oferta e um cliente autorizado. O envio acontece pelo WhatsApp.</p>
         </div>
         <button class="button button-secondary" id="refresh-button" type="button" hidden>
             <span aria-hidden="true">↻</span> Atualizar dados
@@ -55,12 +55,12 @@
 
     <section class="workspace" id="workspace" aria-label="Gerenciamento" hidden>
         <nav class="tabs" aria-label="Seções do painel">
-            <button class="tab is-active" type="button" data-tab="clientes" aria-selected="true">Clientes</button>
+            <button class="tab is-active" type="button" data-tab="envios" aria-selected="true">Enviar cupom</button>
+            <button class="tab" type="button" data-tab="clientes" aria-selected="false">Clientes</button>
             <button class="tab" type="button" data-tab="cupons" aria-selected="false">Cupons</button>
-            <button class="tab" type="button" data-tab="envios" aria-selected="false">Envios</button>
         </nav>
 
-        <section class="panel is-active" id="panel-clientes" data-panel="clientes">
+        <section class="panel" id="panel-clientes" data-panel="clientes" hidden>
             <div class="section-heading">
                 <div><p class="eyebrow">SUA BASE</p><h2>Clientes</h2></div>
                 <span class="section-caption">Cadastre quem vai receber suas ofertas.</span>
@@ -81,31 +81,51 @@
         <section class="panel" id="panel-cupons" data-panel="cupons" hidden>
             <div class="section-heading">
                 <div><p class="eyebrow">SUAS OFERTAS</p><h2>Cupons</h2></div>
-                <span class="section-caption">Crie ofertas para compartilhar com seus clientes.</span>
+                <span class="section-caption">Personalize o texto ou comece pelo modelo padrão já preenchido.</span>
             </div>
             <form class="form-grid coupon-form" id="coupon-form">
-                <label>Código<input name="codigo" maxlength="50" placeholder="Ex.: PROMO10" required></label>
-                <label>Desconto (%)<input name="descontoPercentual" type="number" min="0" max="100" step="0.01" placeholder="10" required></label>
+                <label>Título<input name="titulo" maxlength="100" value="Uma oferta especial para você!" required></label>
+                <label>Código<input name="codigo" maxlength="50" value="BEMVINDO10" required></label>
+                <label>Desconto (%)<input name="descontoPercentual" type="number" min="0" max="100" step="0.01" value="10" required></label>
+                <label>Mensagem<textarea name="mensagem" maxlength="500" rows="3" required>Aproveite {desconto}% de desconto usando o código {codigo}.</textarea></label>
+                <label>Válido até<input name="validade" type="date" required></label>
                 <label>Status<select name="status"><option value="RASCUNHO">Rascunho</option><option value="ATIVO">Ativo</option><option value="INATIVO">Inativo</option></select></label>
                 <button class="button button-primary form-action" type="submit">Criar cupom <span aria-hidden="true">+</span></button>
             </form>
+            <article class="coupon-preview" id="coupon-preview" aria-live="polite">
+                <div>
+                    <p class="eyebrow">PRÉVIA DO TEXTO</p>
+                    <h3 id="coupon-preview-title"></h3>
+                    <p id="coupon-preview-message"></p>
+                    <span class="coupon-preview-validity" id="coupon-preview-validity"></span>
+                </div>
+                <button class="button button-secondary" id="coupon-copy-button" type="button">Copiar texto</button>
+            </article>
+            <p class="form-hint">Use {codigo} e {desconto} na mensagem para preencher esses dados automaticamente. A cópia inclui seu texto personalizado; o envio automático pelo WhatsApp continua usando o modelo aprovado da Meta.</p>
             <div class="table-wrap">
-                <table><thead><tr><th>CÓDIGO</th><th>DESCONTO</th><th>STATUS</th><th></th></tr></thead><tbody id="coupons-table"></tbody></table>
+                <table><thead><tr><th>OFERTA</th><th>CÓDIGO</th><th>DESCONTO</th><th>VALIDADE</th><th>STATUS</th><th></th></tr></thead><tbody id="coupons-table"></tbody></table>
                 <p class="empty-state" id="coupons-empty" hidden>Nenhum cupom cadastrado ainda.</p>
             </div>
         </section>
 
-        <section class="panel" id="panel-envios" data-panel="envios" hidden>
+        <section class="panel is-active" id="panel-envios" data-panel="envios">
             <div class="section-heading">
-                <div><p class="eyebrow">FAÇA ACONTECER</p><h2>Envios</h2></div>
-                <span class="section-caption">Registre o envio de uma oferta para um cliente.</span>
+                <div><p class="eyebrow">ENVIO PELO WHATSAPP</p><h2>Enviar um cupom</h2></div>
+                <span class="section-caption">Selecione uma oferta ativa e um cliente que autorizou receber mensagens.</span>
             </div>
             <form class="form-grid send-form" id="send-form">
                 <label>Cliente<select name="clienteId" id="send-client" required><option value="">Selecione um cliente</option></select></label>
                 <label>Cupom ativo<select name="cupomId" id="send-coupon" required><option value="">Selecione um cupom</option></select></label>
-                <button class="button button-primary form-action" type="submit">Enviar pelo WhatsApp <span aria-hidden="true">↗</span></button>
+                <button class="button button-primary form-action" id="send-submit" type="submit">Enviar agora <span aria-hidden="true">↗</span></button>
             </form>
-            <p class="form-hint">O envio usa o modelo aprovado da Meta e somente cupons ativos.</p>
+            <div class="send-guidance" id="send-guidance" hidden>
+                <p id="send-guidance-text"></p>
+                <div class="quick-actions">
+                    <button class="button button-secondary" type="button" data-open-tab="clientes" id="add-client-shortcut" hidden>Cadastrar cliente</button>
+                    <button class="button button-secondary" type="button" data-open-tab="cupons" id="add-coupon-shortcut" hidden>Criar cupom ativo</button>
+                </div>
+            </div>
+            <p class="form-hint">O envio real exige a WhatsApp Cloud API e um modelo aprovado configurados no servidor. Enviamos somente para contatos autorizados; o status confirma o aceite da Meta, não a entrega ou leitura.</p>
             <div class="table-wrap">
                 <table><thead><tr><th>CLIENTE</th><th>CUPOM</th><th>DATA</th><th>STATUS</th><th></th></tr></thead><tbody id="sends-table"></tbody></table>
                 <p class="empty-state" id="sends-empty" hidden>Nenhum envio registrado ainda.</p>

@@ -34,6 +34,28 @@ class CupomServiceTest {
         assertEquals("PROMO10", cupom.getCodigo());
         assertEquals(new BigDecimal("10.00"), cupom.getDescontoPercentual());
         assertEquals(CupomStatus.RASCUNHO, cupom.getStatus());
+        assertEquals(Cupom.DEFAULT_TITULO, cupom.getTitulo());
+        assertEquals(Cupom.DEFAULT_MENSAGEM, cupom.getMensagem());
+        assertEquals(java.time.LocalDate.now().plusDays(7), cupom.getValidade());
+        verify(repository).salvar(cupom);
+    }
+
+    @Test
+    void criarPreservaTextoPersonalizado() {
+        when(repository.salvar(any(Cupom.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Cupom cupom = service.criar(
+                "PROMO10",
+                new BigDecimal("10.00"),
+                CupomStatus.ATIVO,
+                "Oferta de verão",
+                "Use {codigo} e ganhe {desconto}%",
+                java.time.LocalDate.of(2099, 12, 31)
+        );
+
+        assertEquals("Oferta de verão", cupom.getTitulo());
+        assertEquals("Use {codigo} e ganhe {desconto}%", cupom.getMensagem());
+        assertEquals(java.time.LocalDate.of(2099, 12, 31), cupom.getValidade());
         verify(repository).salvar(cupom);
     }
 

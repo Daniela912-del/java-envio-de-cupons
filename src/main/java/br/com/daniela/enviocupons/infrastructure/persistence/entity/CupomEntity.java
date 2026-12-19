@@ -8,6 +8,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
@@ -38,6 +39,11 @@ public class CupomEntity {
       length = 20
    )
    private CupomStatus status;
+   @Column(length = 100)
+   private String titulo;
+   @Column(length = 500)
+   private String mensagem;
+   private LocalDate validade;
 
    public UUID getId() {
       return this.id;
@@ -69,5 +75,29 @@ public class CupomEntity {
 
    public void setStatus(CupomStatus status) {
       this.status = status;
+   }
+
+   public String getTitulo() {
+      return this.titulo;
+   }
+
+   public void setTitulo(String titulo) {
+      this.titulo = titulo;
+   }
+
+   public String getMensagem() {
+      return this.mensagem;
+   }
+
+   public void setMensagem(String mensagem) {
+      this.mensagem = mensagem;
+   }
+
+   public LocalDate getValidade() {
+      return this.validade;
+   }
+
+   public void setValidade(LocalDate validade) {
+      this.validade = validade;
    }
 }

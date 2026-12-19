@@ -30,7 +30,10 @@ public class CupomController {
         return CupomResponse.from(service.criar(
                 request.codigo(),
                 request.descontoPercentual(),
-                status
+                status,
+                request.titulo(),
+                request.mensagem(),
+                request.validade()
         ));
     }
 
