@@ -50,7 +50,11 @@ class EnvioCuponsApplicationTests {
         HttpResponse<String> response = get("/");
 
         assertEquals(200, response.statusCode());
-        assertTrue(response.body().contains("Cupons que aproximam."));
+        assertTrue(response.body().contains("Envie seu próximo cupom."));
+        assertTrue(response.body().contains("id=\"coupon-preview\""));
+        assertTrue(response.body().contains("textarea name=\"mensagem\""));
+        assertTrue(response.body().contains("class=\"tab is-active\" type=\"button\" data-tab=\"envios\" aria-selected=\"true\""));
+        assertTrue(response.body().contains("class=\"panel is-active\" id=\"panel-envios\" data-panel=\"envios\""));
         assertEquals(200, get("/app.js").statusCode());
         assertEquals(200, get("/styles.css").statusCode());
     }
@@ -96,13 +100,19 @@ class EnvioCuponsApplicationTests {
                 Map.of(
                         "codigo", "INTEGRA10",
                         "descontoPercentual", 10,
-                        "status", "ATIVO"
+                        "status", "ATIVO",
+                        "titulo", "Oferta personalizada",
+                        "mensagem", "Aproveite {desconto}% com {codigo}",
+                        "validade", "2099-12-31"
                 ),
                 csrf
         );
         assertEquals(201, couponResponse.statusCode());
         JsonNode coupon = objectMapper.readTree(couponResponse.body());
         assertNotNull(coupon);
+        assertEquals("Oferta personalizada", coupon.get("titulo").asString());
+        assertEquals("Aproveite {desconto}% com {codigo}", coupon.get("mensagem").asString());
+        assertEquals("2099-12-31", coupon.get("validade").asString());
         String couponId = coupon.get("id").asString();
 
         HttpResponse<String> sendResponse = post(

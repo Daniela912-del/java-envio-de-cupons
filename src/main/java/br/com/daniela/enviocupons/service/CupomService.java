@@ -5,6 +5,7 @@ import br.com.daniela.enviocupons.domain.model.CupomId;
 import br.com.daniela.enviocupons.domain.model.CupomStatus;
 import br.com.daniela.enviocupons.domain.repository.CupomRepository;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
@@ -25,7 +26,13 @@ public class CupomService {
 
    @Transactional
    public Cupom criar(String codigo, BigDecimal descontoPercentual, CupomStatus status) {
-      Cupom cupom = new Cupom(new CupomId(), codigo, descontoPercentual, status);
+      return this.criar(codigo, descontoPercentual, status, null, null, null);
+   }
+
+   @Transactional
+   public Cupom criar(String codigo, BigDecimal descontoPercentual, CupomStatus status, String titulo, String mensagem, LocalDate validade) {
+      LocalDate validadeFinal = validade == null ? LocalDate.now().plusDays(7) : validade;
+      Cupom cupom = new Cupom(new CupomId(), codigo, descontoPercentual, status, titulo, mensagem, validadeFinal);
       return this.repository.salvar(cupom);
    }
 

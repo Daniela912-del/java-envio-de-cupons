@@ -11,6 +11,7 @@ import br.com.daniela.enviocupons.domain.repository.ClienteRepository;
 import br.com.daniela.enviocupons.domain.repository.CupomRepository;
 import br.com.daniela.enviocupons.domain.repository.EnvioCupomRepository;
 import br.com.daniela.enviocupons.infrastructure.web.exception.ResourceNotFoundException;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -42,6 +43,8 @@ public class EnvioCupomService {
       }
       if (cupom.getStatus() != CupomStatus.ATIVO) {
          throw new IllegalStateException("O cupom precisa estar ativo para ser enviado");
+      } else if (cupom.getValidade() != null && cupom.getValidade().isBefore(LocalDate.now())) {
+         throw new IllegalStateException("O cupom está fora da validade");
       } else {
          EnvioCupom envio = new EnvioCupom(cliente, cupom);
          this.envioRepository.salvar(envio);

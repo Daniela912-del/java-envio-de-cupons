@@ -19,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -136,6 +137,29 @@ class EnvioCupomServiceTest {
         );
 
         verify(envioRepository, never()).salvar(any(EnvioCupom.class));
+    }
+
+    @Test
+    void criarFalhaQuandoCupomEstaVencido() {
+        Cupom cupomVencido = new Cupom(
+                new CupomId(),
+                "PROMO10",
+                new BigDecimal("10.00"),
+                CupomStatus.ATIVO,
+                "Oferta especial",
+                "Use {codigo} para obter {desconto}%",
+                LocalDate.now().minusDays(1)
+        );
+        when(clienteRepository.buscarPorId(cliente.getId())).thenReturn(Optional.of(cliente));
+        when(cupomRepository.buscarPorId(cupomVencido.getId())).thenReturn(Optional.of(cupomVencido));
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.criar(cliente.getId(), cupomVencido.getId())
+        );
+
+        verify(envioRepository, never()).salvar(any(EnvioCupom.class));
+        verify(whatsAppSender, never()).enviar(any(), any());
     }
 
     @Test

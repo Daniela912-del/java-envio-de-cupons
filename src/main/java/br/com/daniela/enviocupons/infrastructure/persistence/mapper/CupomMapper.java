@@ -14,10 +14,13 @@ public final class CupomMapper {
       entity.setCodigo(cupom.getCodigo());
       entity.setDescontoPercentual(cupom.getDescontoPercentual());
       entity.setStatus(cupom.getStatus());
+      entity.setTitulo(cupom.getTitulo());
+      entity.setMensagem(cupom.getMensagem());
+      entity.setValidade(cupom.getValidade());
       return entity;
    }
 
    public static Cupom toDomain(CupomEntity entity) {
-      return new Cupom(new CupomId(entity.getId()), entity.getCodigo(), entity.getDescontoPercentual(), entity.getStatus());
+      return new Cupom(new CupomId(entity.getId()), entity.getCodigo(), entity.getDescontoPercentual(), entity.getStatus(), entity.getTitulo(), entity.getMensagem(), entity.getValidade());
    }
 }

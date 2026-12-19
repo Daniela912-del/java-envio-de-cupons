@@ -7,6 +7,63 @@ const routes = {
 const data = { clientes: [], cupons: [], envios: [] };
 const notice = document.querySelector("#notice");
 const demoMode = window.location.hostname.endsWith(".github.io");
+const defaultCouponTitle = "Uma oferta especial para você!";
+const defaultCouponMessage = "Aproveite {desconto}% de desconto usando o código {codigo}.";
+
+function localDateString(date = new Date()) {
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+function setDefaultCouponValidity() {
+    const validity = document.querySelector('#coupon-form [name="validade"]');
+    const defaultDate = new Date();
+    defaultDate.setDate(defaultDate.getDate() + 7);
+    validity.value = localDateString(defaultDate);
+}
+
+function couponPreviewText() {
+    const form = document.querySelector("#coupon-form");
+    const code = form.elements.codigo.value.trim() || "BEMVINDO10";
+    const discount = form.elements.descontoPercentual.value
+        ? Number(form.elements.descontoPercentual.value).toLocaleString("pt-BR")
+        : "10";
+    const message = (form.elements.mensagem.value.trim() || defaultCouponMessage)
+        .replaceAll("{codigo}", code)
+        .replaceAll("{desconto}", discount);
+    const title = form.elements.titulo.value.trim() || defaultCouponTitle;
+    const validity = form.elements.validade.value
+        ? new Date(`${form.elements.validade.value}T00:00:00`).toLocaleDateString("pt-BR")
+        : "Escolha a data de validade";
+
+    return { title, message, validity, text: `${title}\n${message}\nVálido até ${validity}` };
+}
+
+function updateCouponPreview() {
+    const preview = couponPreviewText();
+    document.querySelector("#coupon-preview-title").textContent = preview.title;
+    document.querySelector("#coupon-preview-message").textContent = preview.message;
+    document.querySelector("#coupon-preview-validity").textContent = `Válido até ${preview.validity}`;
+}
+
+function copyCouponText() {
+    const text = couponPreviewText().text;
+    if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text)
+            .then(() => showNotice("Texto do cupom copiado.", true))
+            .catch(() => showNotice("Não foi possível copiar o texto do cupom."));
+        return;
+    }
+
+    const temporary = document.createElement("textarea");
+    temporary.value = text;
+    temporary.style.position = "fixed";
+    temporary.style.opacity = "0";
+    document.body.append(temporary);
+    temporary.select();
+    const copied = document.execCommand("copy");
+    temporary.remove();
+    showNotice(copied ? "Texto do cupom copiado." : "Não foi possível copiar o texto do cupom.", copied);
+}
 
 function showDemo() {
     const now = new Date();
@@ -157,8 +214,10 @@ function renderCoupons() {
     table.replaceChildren();
     for (const coupon of data.cupons) {
         const row = document.createElement("tr");
+        cell(row, coupon.titulo || defaultCouponTitle);
         cell(row, coupon.codigo);
         cell(row, `${coupon.descontoPercentual}%`);
+        cell(row, coupon.validade ? new Date(`${coupon.validade}T00:00:00`).toLocaleDateString("pt-BR") : "—");
         const status = document.createElement("td");
         status.append(makeBadge(coupon.status));
         row.append(status);
@@ -194,10 +253,37 @@ function renderOptions(select, items, placeholder, labelFor) {
     if (items.some(item => item.id === previous)) select.value = previous;
 }
 
+function updateSendGuidance() {
+    const hasAuthorizedClient = data.clientes.some(client => client.whatsappOptIn);
+    const hasActiveCoupon = data.cupons.some(coupon =>
+        coupon.status === "ATIVO" && (!coupon.validade || coupon.validade >= localDateString())
+    );
+    const guidance = document.querySelector("#send-guidance");
+    const clientShortcut = document.querySelector("#add-client-shortcut");
+    const couponShortcut = document.querySelector("#add-coupon-shortcut");
+
+    guidance.hidden = hasAuthorizedClient && hasActiveCoupon;
+    clientShortcut.hidden = hasAuthorizedClient;
+    couponShortcut.hidden = hasActiveCoupon;
+
+    if (!hasAuthorizedClient && !hasActiveCoupon) {
+        document.querySelector("#send-guidance-text").textContent =
+            "Para começar, cadastre um cliente que autorizou receber mensagens e crie um cupom com status ativo.";
+    } else if (!hasAuthorizedClient) {
+        document.querySelector("#send-guidance-text").textContent =
+            "Cadastre um cliente e confirme a autorização para receber ofertas pelo WhatsApp.";
+    } else if (!hasActiveCoupon) {
+        document.querySelector("#send-guidance-text").textContent =
+            "Crie um cupom e marque o status como ativo para disponibilizá-lo para envio.";
+    }
+}
+
 function render() {
     document.querySelector("#client-count").textContent = data.clientes.length;
     document.querySelector("#coupon-count").textContent =
-        data.cupons.filter(coupon => coupon.status === "ATIVO").length;
+        data.cupons.filter(coupon =>
+            coupon.status === "ATIVO" && (!coupon.validade || coupon.validade >= localDateString())
+        ).length;
     document.querySelector("#send-count").textContent = data.envios.length;
     renderClients();
     renderCoupons();
@@ -211,10 +297,11 @@ function render() {
     );
     renderOptions(
         document.querySelector("#send-coupon"),
-        data.cupons.filter(coupon => coupon.status === "ATIVO"),
+        data.cupons.filter(coupon => coupon.status === "ATIVO" && (!coupon.validade || coupon.validade >= localDateString())),
         "Selecione um cupom ativo",
         coupon => `${coupon.codigo} · ${coupon.descontoPercentual}%`
     );
+    updateSendGuidance();
 }
 
 async function loadData() {
@@ -239,8 +326,14 @@ async function submitForm(form, path, transform, successMessage) {
             body: JSON.stringify(transform(new FormData(form)))
         });
         form.reset();
+        if (form.id === "coupon-form") {
+            setDefaultCouponValidity();
+            updateCouponPreview();
+        }
         if (path === routes.envios && result?.status === "FALHA") {
-            showNotice("O WhatsApp não aceitou o envio. Confira o modelo aprovado e a configuração da Meta.");
+            showNotice("A Meta recusou a solicitação. Confira o modelo aprovado e a configuração do WhatsApp.");
+        } else if (path === routes.envios) {
+            showNotice("Solicitação aceita pela Meta. Isso não confirma a entrega ou leitura da mensagem.", true);
         } else {
             showNotice(successMessage, true);
         }
@@ -267,7 +360,10 @@ document.querySelector("#coupon-form").addEventListener("submit", event => {
     submitForm(event.currentTarget, routes.cupons, form => ({
         codigo: form.get("codigo"),
         descontoPercentual: Number(form.get("descontoPercentual")),
-        status: form.get("status")
+        status: form.get("status"),
+        titulo: form.get("titulo"),
+        mensagem: form.get("mensagem"),
+        validade: form.get("validade")
     }), "Cupom criado.");
 });
 
@@ -278,6 +374,12 @@ document.querySelector("#send-form").addEventListener("submit", event => {
         cupomId: form.get("cupomId")
     }), "Cupom enviado pelo WhatsApp.");
 });
+
+document.querySelectorAll('#coupon-form input, #coupon-form textarea').forEach(field => {
+    field.addEventListener("input", updateCouponPreview);
+});
+document.querySelector('#coupon-form [name="validade"]').addEventListener("change", updateCouponPreview);
+document.querySelector("#coupon-copy-button").addEventListener("click", copyCouponText);
 
 document.querySelectorAll(".tab").forEach(tab => {
     tab.addEventListener("click", () => {
@@ -292,6 +394,12 @@ document.querySelectorAll(".tab").forEach(tab => {
             panel.hidden = !active;
         });
         clearNotice();
+    });
+});
+
+document.querySelectorAll("[data-open-tab]").forEach(button => {
+    button.addEventListener("click", () => {
+        document.querySelector(`.tab[data-tab="${button.dataset.openTab}"]`).click();
     });
 });
 
@@ -340,3 +448,5 @@ async function initialize() {
 
 if (demoMode) showDemo();
 else initialize();
+setDefaultCouponValidity();
+updateCouponPreview();
