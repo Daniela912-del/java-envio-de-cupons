@@ -58,6 +58,7 @@
             <button class="tab is-active" type="button" data-tab="envios" aria-selected="true">Enviar cupom</button>
             <button class="tab" type="button" data-tab="clientes" aria-selected="false">Clientes</button>
             <button class="tab" type="button" data-tab="cupons" aria-selected="false">Cupons</button>
+            <button class="tab" type="button" data-tab="usuarios" aria-selected="false" id="users-tab" hidden>Acessos</button>
         </nav>
 
         <section class="panel" id="panel-clientes" data-panel="clientes" hidden>
@@ -130,6 +131,20 @@
                 <table><thead><tr><th>CLIENTE</th><th>CUPOM</th><th>DATA</th><th>STATUS</th><th></th></tr></thead><tbody id="sends-table"></tbody></table>
                 <p class="empty-state" id="sends-empty" hidden>Nenhum envio registrado ainda.</p>
             </div>
+        </section>
+
+        <section class="panel" id="panel-usuarios" data-panel="usuarios" hidden>
+            <div class="section-heading">
+                <div><p class="eyebrow">GERENCIAMENTO DE ACESSO</p><h2>Convidar usuário</h2></div>
+                <span class="section-caption">A nova pessoa define a própria senha pelo link temporário.</span>
+            </div>
+            <form class="form-grid" id="invitation-form">
+                <label>Nome de usuário<input name="username" autocomplete="username" maxlength="64" pattern="[A-Za-z0-9._-]+" placeholder="Ex.: atendente" required></label>
+                <label>WhatsApp<input name="whatsapp" type="tel" autocomplete="tel" maxlength="20" placeholder="11999999999" required></label>
+                <label class="consent-label"><input name="whatsappOptIn" type="checkbox" required> A pessoa autorizou receber o convite de acesso por WhatsApp</label>
+                <button class="button button-primary form-action" type="submit">Enviar convite <span aria-hidden="true">↗</span></button>
+            </form>
+            <p class="form-hint">O link expira em 30 minutos e só pode ser usado uma vez. Nunca enviamos a senha pelo WhatsApp.</p>
         </section>
     </section>
 

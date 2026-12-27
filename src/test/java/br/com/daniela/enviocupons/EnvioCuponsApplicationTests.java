@@ -1,6 +1,7 @@
 package br.com.daniela.enviocupons;
 
 import org.junit.jupiter.api.Test;
+import br.com.daniela.enviocupons.service.WhatsAppInvitationSender;
 import br.com.daniela.enviocupons.service.WhatsAppSender;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,8 +19,13 @@ import java.net.http.HttpResponse;
 import java.util.Map;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import org.mockito.ArgumentCaptor;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -29,7 +35,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "APP_USERNAME=test-user",
-        "APP_PASSWORD=test-password-123"
+        "APP_PASSWORD=test-password-123",
+        "APP_PUBLIC_URL=https://test.example"
 })
 class EnvioCuponsApplicationTests {
 
@@ -45,6 +52,9 @@ class EnvioCuponsApplicationTests {
     @MockitoBean
     private WhatsAppSender whatsAppSender;
 
+    @MockitoBean
+    private WhatsAppInvitationSender invitationSender;
+
     @Test
     void serveFrontend() throws Exception {
         HttpResponse<String> response = get("/");
@@ -57,6 +67,8 @@ class EnvioCuponsApplicationTests {
         assertTrue(response.body().contains("class=\"panel is-active\" id=\"panel-envios\" data-panel=\"envios\""));
         assertEquals(200, get("/app.js").statusCode());
         assertEquals(200, get("/styles.css").statusCode());
+        assertEquals(200, get("/setup.html").statusCode());
+        assertEquals(200, get("/setup.js").statusCode());
     }
 
     @Test
@@ -128,18 +140,89 @@ class EnvioCuponsApplicationTests {
         assertEquals("INTEGRA10", send.get("cupom").get("codigo").asString());
     }
 
+    @Test
+    void adminCanInviteAndActivateOneTimeUserAndUserCannotInvite() throws Exception {
+        CsrfCredentials adminCsrf = loginAndGetCsrfToken();
+        String username = "invite-" + UUID.randomUUID().toString().substring(0, 8);
+        String whatsapp = "11999999999";
+        ArgumentCaptor<String> linkCaptor = ArgumentCaptor.forClass(String.class);
+        doNothing().when(invitationSender).enviarConvite(eq(username), eq(whatsapp), linkCaptor.capture());
+
+        HttpResponse<String> missingConsent = post(
+                "/api/auth/invitations",
+                Map.of("username", username, "whatsapp", whatsapp, "whatsappOptIn", false),
+                adminCsrf
+        );
+        assertEquals(400, missingConsent.statusCode());
+
+        HttpResponse<String> invitation = post(
+                "/api/auth/invitations",
+                Map.of("username", username, "whatsapp", whatsapp, "whatsappOptIn", true),
+                adminCsrf
+        );
+        assertEquals(201, invitation.statusCode(), invitation.body());
+        String inviteLink = linkCaptor.getValue();
+        assertTrue(inviteLink.contains("/setup.html#token="));
+        String token = URI.create(inviteLink).getFragment().substring("token=".length());
+        assertFalse(invitation.body().contains(token));
+
+        Map<String, String> activationRequest = Map.of(
+                "token", token,
+                "password", "new-secure-password-123",
+                "confirmPassword", "new-secure-password-123"
+        );
+        CookieManager userCookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
+        HttpClient userHttp = HttpClient.newBuilder().cookieHandler(userCookies).build();
+        JsonNode anonymousCsrf = objectMapper.readTree(get(userHttp, "/api/auth/csrf").body());
+        CsrfCredentials activationCsrf = new CsrfCredentials(
+                anonymousCsrf.get("headerName").asString(), anonymousCsrf.get("token").asString());
+        HttpResponse<String> activated = post(userHttp, "/api/auth/activate", activationRequest, activationCsrf);
+        assertEquals(200, activated.statusCode(), activated.body());
+        assertTrue(activated.body().contains(username));
+        assertEquals(400, post(userHttp, "/api/auth/activate", activationRequest, activationCsrf).statusCode());
+
+        JsonNode userCsrf = objectMapper.readTree(get(userHttp, "/api/auth/csrf").body());
+        String loginForm = "username=" + encode(username)
+                + "&password=" + encode("new-secure-password-123")
+                + "&_csrf=" + encode(userCsrf.get("token").asString());
+        HttpRequest loginRequest = HttpRequest.newBuilder(uri("/login"))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(loginForm))
+                .build();
+        HttpResponse<String> loginResponse = userHttp.send(loginRequest, HttpResponse.BodyHandlers.ofString());
+        assertEquals(302, loginResponse.statusCode());
+        JsonNode loggedInUser = objectMapper.readTree(get(userHttp, "/api/auth/me").body());
+        assertEquals(username, loggedInUser.get("username").asString());
+        assertFalse(loggedInUser.get("administrator").asBoolean());
+
+        JsonNode authenticatedUserCsrf = objectMapper.readTree(get(userHttp, "/api/auth/csrf").body());
+        CsrfCredentials userCsrfCredentials = new CsrfCredentials(
+                authenticatedUserCsrf.get("headerName").asString(), authenticatedUserCsrf.get("token").asString());
+        HttpResponse<String> forbiddenInvite = post(userHttp, "/api/auth/invitations",
+                Map.of("username", "another-user", "whatsapp", whatsapp, "whatsappOptIn", true), userCsrfCredentials);
+        assertEquals(403, forbiddenInvite.statusCode());
+    }
+
     private HttpResponse<String> get(String path) throws Exception {
+        return get(http, path);
+    }
+
+    private HttpResponse<String> get(HttpClient client, String path) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(uri(path)).GET().build();
-        return http.send(request, HttpResponse.BodyHandlers.ofString());
+        return client.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpResponse<String> post(String path, Map<String, ?> body, CsrfCredentials csrf) throws Exception {
+        return post(http, path, body, csrf);
+    }
+
+    private HttpResponse<String> post(HttpClient client, String path, Map<String, ?> body, CsrfCredentials csrf) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(uri(path))
                 .header("Content-Type", "application/json")
                 .header(csrf.headerName(), csrf.token())
                 .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)))
                 .build();
-        return http.send(request, HttpResponse.BodyHandlers.ofString());
+        return client.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpResponse<String> postWithoutCsrf(String path, Map<String, ?> body) throws Exception {

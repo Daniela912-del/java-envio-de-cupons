@@ -15,12 +15,14 @@ public class AuthController {
 
     @GetMapping("/api/auth/me")
     public AuthResponse currentUser(Authentication authentication) {
-        return new AuthResponse(authentication.getName());
+        boolean administrator = authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+        return new AuthResponse(authentication.getName(), administrator);
     }
 
     public record CsrfResponse(String headerName, String token) {
     }
 
-    public record AuthResponse(String username) {
+    public record AuthResponse(String username, boolean administrator) {
     }
 }

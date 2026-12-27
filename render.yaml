@@ -9,6 +9,8 @@ services:
         sync: false
       - key: APP_PASSWORD
         sync: false
+      - key: APP_PUBLIC_URL
+        sync: false
       - key: POSTGRES_HOST
         sync: false
       - key: POSTGRES_PORT
@@ -27,6 +29,10 @@ services:
         sync: false
       - key: WHATSAPP_TEMPLATE_NAME
         sync: false
+      - key: WHATSAPP_INVITE_TEMPLATE_NAME
+        sync: false
+      - key: WHATSAPP_INVITE_TEMPLATE_LANGUAGE
+        value: pt_BR
       - key: WHATSAPP_TEMPLATE_LANGUAGE
         value: pt_BR
       - key: WHATSAPP_API_VERSION

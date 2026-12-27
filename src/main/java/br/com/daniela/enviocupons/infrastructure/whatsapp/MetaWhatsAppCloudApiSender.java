@@ -91,6 +91,7 @@ public class MetaWhatsAppCloudApiSender implements WhatsAppSender {
       }
    }
 
+
    private String detalhesErroMeta(String responseBody) {
       if (responseBody == null || responseBody.isBlank()) {
          return "a resposta não contém detalhes de erro";

@@ -1,7 +1,8 @@
 const routes = {
     clientes: "/api/clientes",
     cupons: "/api/cupons",
-    envios: "/api/envios-cupons"
+    envios: "/api/envios-cupons",
+    invitations: "/api/auth/invitations"
 };
 
 const data = { clientes: [], cupons: [], envios: [] };
@@ -375,6 +376,30 @@ document.querySelector("#send-form").addEventListener("submit", event => {
     }), "Cupom enviado pelo WhatsApp.");
 });
 
+document.querySelector("#invitation-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submit = form.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    clearNotice();
+    try {
+        const invitation = await request(routes.invitations, {
+            method: "POST",
+            body: JSON.stringify({
+                username: form.elements.username.value,
+                whatsapp: form.elements.whatsapp.value,
+                whatsappOptIn: form.elements.whatsappOptIn.checked
+            })
+        });
+        form.reset();
+        showNotice(`Convite enviado para ${invitation.username}. O link expira em 30 minutos.`, true);
+    } catch (error) {
+        showNotice(error.message);
+    } finally {
+        submit.disabled = false;
+    }
+});
+
 document.querySelectorAll('#coupon-form input, #coupon-form textarea').forEach(field => {
     field.addEventListener("input", updateCouponPreview);
 });
@@ -430,6 +455,7 @@ async function initialize() {
     try {
         const user = await request("/api/auth/me");
         document.querySelector("#current-user").textContent = user.username;
+        document.querySelector("#users-tab").hidden = !user.administrator;
         document.querySelector("#current-user").hidden = false;
         document.querySelector("#login-link").hidden = true;
         document.querySelector("#logout-button").hidden = false;

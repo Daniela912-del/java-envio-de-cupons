@@ -7,6 +7,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import br.com.daniela.enviocupons.service.WhatsAppSendException;
 
 import java.util.stream.Collectors;
 
@@ -26,6 +27,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ApiError> handleConflict(IllegalStateException exception) {
         return error(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler(WhatsAppSendException.class)
+    public ResponseEntity<ApiError> handleWhatsAppFailure(WhatsAppSendException exception) {
+        return error(HttpStatus.BAD_GATEWAY, exception.getMessage());
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

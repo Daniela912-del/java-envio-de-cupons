@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#f5f7f4">
+    <title>Definir senha | Cupons</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./setup.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="./" aria-label="Cupons, início">
+        <span class="brand-mark" aria-hidden="true">%</span>
+        <span>cupons<span class="brand-period">.</span></span>
+    </a>
+</header>
+<main class="page">
+    <section class="intro">
+        <div>
+            <p class="eyebrow">NOVO ACESSO</p>
+            <h1>Defina sua senha.</h1>
+            <p class="intro-copy">Escolha uma senha exclusiva com pelo menos 12 caracteres.</p>
+        </div>
+    </section>
+    <div id="setup-notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <form class="form-grid" id="setup-form">
+        <label>Senha<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
+        <label>Confirme a senha<input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
+        <button class="button button-primary form-action" type="submit">Ativar acesso</button>
+    </form>
+    <footer>O link de configuração é pessoal, temporário e de uso único.</footer>
+</main>
+</body>
+</html>

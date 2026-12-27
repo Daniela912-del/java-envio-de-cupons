@@ -20,6 +20,7 @@ Aplicação web e API REST para cadastrar clientes, gerenciar cupons de desconto
 - **Clientes:** cadastrar, consultar, listar e excluir contatos com registro de autorização para WhatsApp.
 - **Cupons:** definir código, percentual de desconto e status.
 - **Envios:** enviar cupons ativos pela Meta WhatsApp Cloud API e consultar o histórico.
+- **Acessos:** a pessoa administradora pode convidar usuários; cada novo usuário define a própria senha por um link temporário enviado pelo WhatsApp.
 - **Segurança:** autenticação por sessão, proteção CSRF e validação dos dados.
 
 ## 🖥️ Demonstração
@@ -42,7 +43,7 @@ O Railway detecta o `Dockerfile` da raiz e fornece a variável `PORT`, já usada
 | `PGUSER` | `${{Postgres.PGUSER}}` |
 | `PGPASSWORD` | `${{Postgres.PGPASSWORD}}` |
 
-Defina também `APP_USERNAME` e `APP_PASSWORD` (mínimo de 12 caracteres) para o login, e `SESSION_COOKIE_SECURE=true` para usar o cookie de sessão com HTTPS. Configure `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_TEMPLATE_NAME` somente se for usar o envio real pelo WhatsApp. A aplicação aceita as variáveis nativas `PG*`; se `POSTGRES_*` ou `SPRING_DATASOURCE_URL` também estiverem definidas, elas têm prioridade e precisam apontar ao mesmo banco. Configure referências e segredos somente no painel do Railway, nunca neste repositório.
+Defina também `APP_USERNAME` e `APP_PASSWORD` (mínimo de 12 caracteres) para a conta administradora, e `SESSION_COOKIE_SECURE=true` para usar o cookie de sessão com HTTPS. Configure `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_TEMPLATE_NAME` somente se for usar o envio de cupons. Para convidar usuários, configure também `APP_PUBLIC_URL` com a URL HTTPS pública e `WHATSAPP_INVITE_TEMPLATE_NAME` com o nome de um modelo aprovado para convites. A aplicação aceita as variáveis nativas `PG*`; se `POSTGRES_*` ou `SPRING_DATASOURCE_URL` também estiverem definidas, elas têm prioridade e precisam apontar ao mesmo banco. Configure referências e segredos somente no painel do Railway, nunca neste repositório.
 
 Após o deploy, gere um domínio público nas configurações de rede do serviço web e teste o login. A rota `/` serve a interface e pode ser usada como health check.
 
@@ -50,15 +51,17 @@ Após o deploy, gere um domínio público nas configurações de rede do serviç
 
 O Vercel publica a interface estática definida em `vercel.json`; ele não executa esta API Java nem hospeda o PostgreSQL. O `Dockerfile` e `render.yaml` preparam o backend Spring Boot para o Render. O Blueprint cria somente o serviço web: crie o PostgreSQL no Render separadamente, escolhendo um plano e uma região adequados, para não provisionar um recurso com custo sem sua confirmação. Confira os limites, a retenção dos dados e os custos do plano antes de cadastrar dados reais. No plano gratuito, o backend suspende após 15 minutos sem tráfego e pode levar cerca de um minuto para reativar; o PostgreSQL gratuito expira após 30 dias. Para uso real contínuo e dados de clientes, escolha planos com disponibilidade e retenção adequadas.
 
-Crie primeiro o PostgreSQL no Render e depois crie um Blueprint a partir deste repositório. Nos campos solicitados pelo Blueprint, use o host interno, a porta (`5432`), o nome do banco, usuário e senha fornecidos pelo PostgreSQL do Render. Informe também `APP_USERNAME`, `APP_PASSWORD` (mínimo de 12 caracteres), `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_TEMPLATE_NAME`; os valores com `sync: false` são configurados no Render e não ficam salvos neste repositório. O Render fornece `PORT`; `SESSION_COOKIE_SECURE` e as configurações padrão do modelo já estão no Blueprint.
+Crie primeiro o PostgreSQL no Render e depois crie um Blueprint a partir deste repositório. Nos campos solicitados pelo Blueprint, use o host interno, a porta (`5432`), o nome do banco, usuário e senha fornecidos pelo PostgreSQL do Render. Informe também `APP_USERNAME`, `APP_PASSWORD` (mínimo de 12 caracteres), `APP_PUBLIC_URL` (URL HTTPS pública da interface), `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME` e, se for usar convites, `WHATSAPP_INVITE_TEMPLATE_NAME`; os valores com `sync: false` são configurados no Render e não ficam salvos neste repositório. O Render fornece `PORT`; `SESSION_COOKIE_SECURE` e as configurações padrão do modelo já estão no Blueprint.
 
-Após o backend ficar disponível, copie sua URL HTTPS pública (sem barra final) para `BACKEND_URL` nas variáveis do projeto Vercel e faça novo deploy. O Vercel encaminha `/api/**`, `/login` e `/logout` para o backend, mantendo a interface e a sessão no mesmo domínio. Nunca coloque o token da Meta no Vercel.
+Após o backend ficar disponível, copie sua URL HTTPS pública (sem barra final) para `BACKEND_URL` nas variáveis do projeto Vercel e faça novo deploy. O Vercel encaminha `/api/**`, `/login` e `/logout` para o backend, mantendo a interface e a sessão no mesmo domínio. Se usar convites com o Vercel, configure também `APP_PUBLIC_URL` no backend com o domínio HTTPS do projeto Vercel; assim o link enviado abre a página estática e encaminha a ativação ao backend. Nunca coloque o token da Meta no Vercel.
 
 ## 📲 Envio real pelo WhatsApp
 
 O envio usa a Meta WhatsApp Cloud API por meio de um modelo aprovado. Configure no backend `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_TEMPLATE_NAME`; opcionalmente, defina `WHATSAPP_TEMPLATE_LANGUAGE` (padrão `pt_BR`) e `WHATSAPP_API_VERSION` (padrão `v25.0`). Crie e aprove na Meta um modelo com três parâmetros de corpo, nesta ordem: nome do cliente, código do cupom e percentual do desconto. O telefone deve ser brasileiro com DDD; o sistema acrescenta o DDI `55` quando necessário. O formulário exige que o responsável confirme que o cliente autorizou receber ofertas, e o backend bloqueia envios sem esse opt-in.
 
 Envie mensagens somente a contatos que deram consentimento para receber comunicações no WhatsApp. O histórico fica como `ENVIADO` quando a Meta aceita a solicitação e `FALHA` quando a chamada é recusada ou não está configurada; `ENVIADO` não significa confirmação de leitura ou entrega final.
+
+A conta `APP_USERNAME` é a administradora e é a única que pode convidar novos usuários pela aba **Acessos**. A pessoa convidada precisa autorizar o recebimento do convite: a aplicação envia um link de configuração por um modelo aprovado, com parâmetros de corpo para nome de usuário e link. Configure `WHATSAPP_INVITE_TEMPLATE_NAME` (e opcionalmente `WHATSAPP_INVITE_TEMPLATE_LANGUAGE`) e `APP_PUBLIC_URL`; o link expira em 30 minutos, só pode ser usado uma vez e permite que a pessoa escolha a própria senha. A senha nunca é enviada pelo WhatsApp.
 
 ## 🧰 Tecnologias
 
@@ -136,6 +139,8 @@ Todas as rotas em `/api/**` exigem uma sessão autenticada, exceto `GET /api/aut
 | `DELETE` | `/api/envios-cupons/{id}` | Excluir envio |
 | `GET` | `/api/auth/me` | Consultar usuário autenticado |
 | `GET` | `/api/auth/csrf` | Obter token CSRF da sessão |
+| `POST` | `/api/auth/invitations` | (Administradora) Enviar convite de acesso pelo WhatsApp |
+| `POST` | `/api/auth/activate` | Definir senha com um convite válido de uso único |
 
 ### Exemplos de requisição
 
@@ -177,7 +182,7 @@ As credenciais do PostgreSQL vêm de `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_
 
 > O `.env` é texto sem criptografia. Restrinja o acesso ao computador e não compartilhe seu conteúdo. Nunca coloque senhas no código, no frontend ou em arquivos versionados.
 
-A senha de login é mantida em memória com hash BCrypt. Em produção, use um gerenciador de segredos e credenciais exclusivas com permissões mínimas. Se alguma senha real tiver sido compartilhada ou versionada, troque-a. Não exponha a aplicação à internet sem HTTPS e sem revisar as configurações de implantação e controle de acesso.
+A senha da conta administradora vem de `APP_PASSWORD`; senhas de usuários convidados são armazenadas no banco somente com hash BCrypt. Em produção, use um gerenciador de segredos e credenciais exclusivas com permissões mínimas. Se alguma senha real tiver sido compartilhada ou versionada, troque-a. Não exponha a aplicação à internet sem HTTPS e sem revisar as configurações de implantação e controle de acesso.
 
 ## 🧪 Testes
 
