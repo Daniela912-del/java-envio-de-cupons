@@ -29,31 +29,25 @@ A demonstração no GitHub Pages está temporariamente indisponível: o endereç
 
 O workflow de publicação está em `.github/workflows/pages.yml`. Depois de habilitar o Pages com a origem **GitHub Actions**, ele publica os arquivos de `src/main/resources/static` quando executado manualmente ou após alterações nessa pasta na branch `main`.
 
-## ☁️ Publicação no Railway, Render e Vercel
+## ☁️ Publicação no Railway, Neon e Vercel
 
-### Railway
+### Railway com banco Neon
 
-O Railway detecta o `Dockerfile` da raiz e fornece a variável `PORT`, já usada pela aplicação. Crie um projeto conectado à branch `main` deste repositório e adicione um serviço PostgreSQL ao mesmo projeto. No serviço da aplicação, configure estas referências para o serviço de banco (substitua `Postgres` pelo nome exato do serviço, se for diferente):
+O Railway detecta o `Dockerfile` da raiz e fornece a variável `PORT`, já usada pela aplicação. Crie um projeto conectado à branch `main` deste repositório e mantenha o PostgreSQL no Neon. No serviço web da Railway, configure os dados do projeto Neon:
 
 | Variável no serviço da aplicação | Valor |
 |---|---|
-| `PGHOST` | `${{Postgres.PGHOST}}` |
-| `PGPORT` | `${{Postgres.PGPORT}}` |
-| `PGDATABASE` | `${{Postgres.PGDATABASE}}` |
-| `PGUSER` | `${{Postgres.PGUSER}}` |
-| `PGPASSWORD` | `${{Postgres.PGPASSWORD}}` |
+| `SPRING_DATASOURCE_URL` | URL JDBC do Neon, incluindo `sslmode=require` |
+| `POSTGRES_USER` | Usuário do banco Neon |
+| `POSTGRES_PASSWORD` | Senha do banco Neon |
 
-Defina também `APP_USERNAME` e `APP_PASSWORD` (mínimo de 12 caracteres) para a conta administradora, e `SESSION_COOKIE_SECURE=true` para usar o cookie de sessão com HTTPS. Configure `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_TEMPLATE_NAME` somente se for usar o envio de cupons. Para convidar usuários, configure também `APP_PUBLIC_URL` com a URL HTTPS pública e `WHATSAPP_INVITE_TEMPLATE_NAME` com o nome de um modelo aprovado para convites. A aplicação aceita as variáveis nativas `PG*`; se `POSTGRES_*` ou `SPRING_DATASOURCE_URL` também estiverem definidas, elas têm prioridade e precisam apontar ao mesmo banco. Configure referências e segredos somente no painel do Railway, nunca neste repositório.
+Defina também `APP_USERNAME` e `APP_PASSWORD` (mínimo de 12 caracteres) para a conta administradora, e `SESSION_COOKIE_SECURE=true` para usar o cookie de sessão com HTTPS. Configure `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_TEMPLATE_NAME` somente se for usar o envio de cupons. Para convidar usuários, configure também `APP_PUBLIC_URL` com a URL HTTPS pública e `WHATSAPP_INVITE_TEMPLATE_NAME` com o nome de um modelo aprovado para convites. Configure a URL JDBC, usuário e senha usando os dados fornecidos pelo Neon e mantenha os segredos somente no painel da Railway, nunca neste repositório.
 
 Após o deploy, gere um domínio público nas configurações de rede do serviço web e teste o login. A rota `/` serve a interface e pode ser usada como health check.
 
-### Render e Vercel
+### Vercel
 
-O Vercel publica a interface estática definida em `vercel.json`; ele não executa esta API Java nem hospeda o PostgreSQL. O `Dockerfile` e `render.yaml` preparam o backend Spring Boot para o Render. O Blueprint cria somente o serviço web: crie o PostgreSQL no Render separadamente, escolhendo um plano e uma região adequados, para não provisionar um recurso com custo sem sua confirmação. Confira os limites, a retenção dos dados e os custos do plano antes de cadastrar dados reais. No plano gratuito, o backend suspende após 15 minutos sem tráfego e pode levar cerca de um minuto para reativar; o PostgreSQL gratuito expira após 30 dias. Para uso real contínuo e dados de clientes, escolha planos com disponibilidade e retenção adequadas.
-
-Crie primeiro o PostgreSQL no Render e depois crie um Blueprint a partir deste repositório. Nos campos solicitados pelo Blueprint, use o host interno, a porta (`5432`), o nome do banco, usuário e senha fornecidos pelo PostgreSQL do Render. Informe também `APP_USERNAME`, `APP_PASSWORD` (mínimo de 12 caracteres), `APP_PUBLIC_URL` (URL HTTPS pública da interface), `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME` e, se for usar convites, `WHATSAPP_INVITE_TEMPLATE_NAME`; os valores com `sync: false` são configurados no Render e não ficam salvos neste repositório. O Render fornece `PORT`; `SESSION_COOKIE_SECURE` e as configurações padrão do modelo já estão no Blueprint.
-
-Após o backend ficar disponível, copie sua URL HTTPS pública (sem barra final) para `BACKEND_URL` nas variáveis do projeto Vercel e faça novo deploy. O Vercel encaminha `/api/**`, `/login` e `/logout` para o backend, mantendo a interface e a sessão no mesmo domínio. Se usar convites com o Vercel, configure também `APP_PUBLIC_URL` no backend com o domínio HTTPS do projeto Vercel; assim o link enviado abre a página estática e encaminha a ativação ao backend. Nunca coloque o token da Meta no Vercel.
+O Vercel publica a interface estática definida em `vercel.json`; ele não executa esta API Java nem hospeda o PostgreSQL. Depois de publicar o backend na Railway com o banco Neon, copie a URL HTTPS pública do backend (sem barra final) para `BACKEND_URL` nas variáveis do projeto Vercel e faça novo deploy. O Vercel encaminha `/api/**`, `/login` e `/logout` para o backend, mantendo a interface e a sessão no mesmo domínio. Se usar convites, configure também `APP_PUBLIC_URL` no backend com o domínio HTTPS do projeto Vercel; assim o link enviado abre a página estática e encaminha a ativação ao backend. Nunca coloque o token da Meta no Vercel.
 
 ## 📲 Envio real pelo WhatsApp
 
