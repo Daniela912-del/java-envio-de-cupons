@@ -8,6 +8,7 @@ import org.springframework.core.env.MapPropertySource;
 import org.springframework.mock.env.MockEnvironment;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -25,8 +26,28 @@ class PostgresCredentialsEnvironmentPostProcessorTest {
 
         processor.postProcessEnvironment(environment, null);
 
-        assertEquals("valid_user", environment.getProperty("spring.datasource.username"));
-        assertEquals("valid_password", environment.getProperty("spring.datasource.password"));
+        MapPropertySource resolved = (MapPropertySource) environment.getPropertySources()
+                .get("postgresCredentialsPlaceholderFallback");
+        assertNotNull(resolved);
+        assertEquals("valid_user", resolved.getProperty("spring.datasource.username"));
+        assertEquals("valid_password", resolved.getProperty("spring.datasource.password"));
+    }
+
+    @Test
+    void replacesLiteralDatasourcePlaceholdersWithAvailableNativeValues() {
+        ConfigurableEnvironment environment = environment(Map.of(
+                "spring.datasource.username", "${PGUSER}",
+                "PGUSER", "valid_user",
+                "spring.datasource.password", "${PGPASSWORD}",
+                "PGPASSWORD", "valid_password"));
+
+        processor.postProcessEnvironment(environment, null);
+
+        MapPropertySource resolved = (MapPropertySource) environment.getPropertySources()
+                .get("postgresCredentialsPlaceholderFallback");
+        assertNotNull(resolved);
+        assertEquals("valid_user", resolved.getProperty("spring.datasource.username"));
+        assertEquals("valid_password", resolved.getProperty("spring.datasource.password"));
     }
 
     @Test

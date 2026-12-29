@@ -27,14 +27,19 @@ public class PostgresCredentialsEnvironmentPostProcessor implements EnvironmentP
 
     private void resolveLiteralPlaceholder(ConfigurableEnvironment environment, Map<String, Object> resolvedCredentials,
             String primaryName, String fallbackName, String datasourceProperty) {
-        String primaryValue = findRawProperty(environment, primaryName);
-        if (!isLiteralReference(primaryValue, fallbackName)) {
-            return;
+        String sourceName = datasourceProperty;
+        String value = findRawProperty(environment, datasourceProperty);
+        if (!isLiteralReference(value, fallbackName)) {
+            sourceName = primaryName;
+            value = findRawProperty(environment, primaryName);
+            if (!isLiteralReference(value, fallbackName)) {
+                return;
+            }
         }
 
         String fallbackValue = findRawProperty(environment, fallbackName);
         if (fallbackValue == null || fallbackValue.isBlank() || containsPlaceholder(fallbackValue)) {
-            throw new IllegalStateException("Invalid PostgreSQL configuration: " + primaryName
+            throw new IllegalStateException("Invalid PostgreSQL configuration: " + sourceName
                     + " contains a literal ${" + fallbackName + "} reference, but " + fallbackName
                     + " does not contain a usable value.");
         }
