@@ -84,6 +84,7 @@ h1 { margin-bottom: 9px; font-size: clamp(29px, 4vw, 42px); line-height: 1.15; }
 .notice-action { flex: 0 0 auto; min-height: 36px; text-decoration: none; }
 .notice.success { border-color: #cce4bd; color: #386132; background: #f4faef; }
 .login-form { grid-template-columns: 1fr; max-width: 520px; }
+.demo-link { margin-top: 10px; text-decoration: none; }
 
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 22px; }
 .stat-card { display: flex; align-items: center; gap: 13px; min-height: 96px; padding: 18px; border: 1px solid var(--line); border-radius: 15px; background: rgba(255,255,255,.9); }

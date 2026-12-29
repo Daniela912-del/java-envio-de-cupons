@@ -25,7 +25,7 @@ Aplicação web e API REST para cadastrar clientes, gerenciar cupons de desconto
 
 ## 🖥️ Demonstração
 
-A demonstração no GitHub Pages está temporariamente indisponível. Para experimentar a aplicação, use o deploy Vercel descrito abaixo ou siga as instruções de execução local.
+Na tela de acesso, clique em **Testar demonstração** ou abra `/?demo=1` no endereço da aplicação. O painel usa dados fictícios: é possível testar cadastros, cupons e a simulação de envio, mas as alterações não são persistidas e nenhuma mensagem de WhatsApp é enviada. O acesso normal e os dados reais continuam protegidos por login.
 
 ## ☁️ Publicação no Vercel e Neon
 
@@ -44,6 +44,8 @@ O Vercel publica a interface estática e as funções Node.js da pasta `api`; a 
 As funções inicializam as tabelas necessárias no Neon na primeira chamada. Para usar o envio de cupons pelo WhatsApp, configure também `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_TEMPLATE_NAME`; para convites, configure `WHATSAPP_INVITE_TEMPLATE_NAME`. Os nomes dos modelos devem corresponder aos aprovados na Meta. Mantenha todas as credenciais somente nas variáveis do Vercel, nunca neste repositório.
 
 Depois de salvar as variáveis, faça um novo deploy e teste `/login`, o login e a criação de um cupom. Não configure `BACKEND_URL`: as rotas `/api/**` são atendidas pelas funções deste repositório. O backend Java continua disponível para execução local conforme as instruções abaixo; o deploy no Vercel usa as funções Node.js.
+
+Se esqueceu a senha do site publicado, não há como recuperá-la: no Vercel, abra **Settings → Environment Variables**, substitua `APP_PASSWORD` por uma nova senha (mínimo de 12 caracteres), salve e faça um novo deploy. Não coloque essa senha no GitHub nem a envie pelo chat.
 
 ## 📲 Envio real pelo WhatsApp
 
@@ -79,6 +81,8 @@ Copy-Item .env.example .env
 ```
 
 Edite `.env` e substitua os valores demonstrativos por credenciais próprias. A senha de acesso (`APP_PASSWORD`) deve ter pelo menos 12 caracteres.
+
+Se esqueceu a senha local, não é possível recuperá-la: substitua o valor de `APP_PASSWORD` no `.env` por uma nova senha e reinicie a aplicação. Essa alteração vale apenas para sua máquina; não compartilhe nem envie o `.env` ao GitHub.
 
 ### 2. Inicie o banco e a aplicação
 

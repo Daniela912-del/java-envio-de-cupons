@@ -7,7 +7,8 @@ const routes = {
 
 const data = { clientes: [], cupons: [], envios: [] };
 const notice = document.querySelector("#notice");
-const demoMode = window.location.hostname.endsWith(".github.io");
+const demoMode = window.location.hostname.endsWith(".github.io")
+    || new URLSearchParams(window.location.search).get("demo") === "1";
 const defaultCouponTitle = "Uma oferta especial para você!";
 const defaultCouponMessage = "Aproveite {desconto}% de desconto usando o código {codigo}.";
 
@@ -79,24 +80,18 @@ function showDemo() {
         { id: "demo-coupon-3", codigo: "RASCUNHO5", descontoPercentual: 5, status: "RASCUNHO" }
     ];
     data.envios = [
-        { id: "demo-send-1", cliente: data.clientes[0], cupom: data.cupons[0], dataEnvio: now.toISOString(), status: "ENTREGUE" },
-        { id: "demo-send-2", cliente: data.clientes[1], cupom: data.cupons[1], dataEnvio: new Date(now.getTime() - 3600000).toISOString(), status: "PENDENTE" }
+        { id: "demo-send-1", cliente: data.clientes[0], cupom: data.cupons[0], dataEnvio: now.toISOString(), status: "SIMULADO" },
+        { id: "demo-send-2", cliente: data.clientes[1], cupom: data.cupons[1], dataEnvio: new Date(now.getTime() - 3600000).toISOString(), status: "SIMULADO" }
     ];
 
-    document.querySelector("#current-user").textContent = "Prévia";
+    document.querySelector("#current-user").textContent = "Demonstração";
     document.querySelector("#current-user").hidden = false;
     document.querySelector("#logout-button").hidden = true;
     document.querySelector("#stats").hidden = false;
     document.querySelector("#workspace").hidden = false;
     document.querySelector("#refresh-button").hidden = false;
-    document.querySelectorAll(".panel form").forEach(form => {
-        form.querySelectorAll("input, select, button").forEach(control => {
-            control.disabled = true;
-        });
-    });
     render();
-    document.querySelectorAll(".delete-button").forEach(button => button.hidden = true);
-    showNotice("Demonstração visual com dados fictícios. Cadastros e envios não são salvos.", true);
+    showNotice("Modo demonstração: use dados fictícios. As alterações ficam só nesta página e nenhum WhatsApp é enviado.", true);
 }
 
 async function request(path, options = {}) {
@@ -172,6 +167,12 @@ function makeDeleteButton(resource, id, label) {
     button.setAttribute("aria-label", `Excluir ${label}`);
     button.addEventListener("click", async () => {
         if (!window.confirm(`Deseja excluir ${label}?`)) return;
+        if (demoMode) {
+            data[resource] = data[resource].filter(item => item.id !== id);
+            render();
+            showNotice("Registro fictício excluído.", true);
+            return;
+        }
         try {
             await request(`${routes[resource]}/${encodeURIComponent(id)}`, { method: "DELETE" });
             showNotice("Registro excluído.", true);
@@ -309,6 +310,10 @@ function render() {
 }
 
 async function loadData() {
+    if (demoMode) {
+        render();
+        return;
+    }
     const [clientes, cupons, envios] = await Promise.all([
         request(routes.clientes),
         request(routes.cupons),
@@ -325,16 +330,18 @@ async function submitForm(form, path, transform, successMessage) {
     submit.disabled = true;
     clearNotice();
     try {
-        const result = await request(path, {
-            method: "POST",
-            body: JSON.stringify(transform(new FormData(form)))
-        });
+        const payload = transform(new FormData(form));
+        const result = demoMode
+            ? saveDemoRecord(path, payload)
+            : await request(path, { method: "POST", body: JSON.stringify(payload) });
         form.reset();
         if (form.id === "coupon-form") {
             setDefaultCouponValidity();
             updateCouponPreview();
         }
-        if (path === routes.envios && result?.status === "FALHA") {
+        if (path === routes.envios && demoMode) {
+            showNotice("Envio simulado. Nenhuma mensagem foi enviada pelo WhatsApp.", true);
+        } else if (path === routes.envios && result?.status === "FALHA") {
             showNotice("A Meta recusou a solicitação. Confira o modelo aprovado e a configuração do WhatsApp.");
         } else if (path === routes.envios) {
             showNotice("Solicitação aceita pela Meta. Isso não confirma a entrega ou leitura da mensagem.", true);
@@ -347,6 +354,26 @@ async function submitForm(form, path, transform, successMessage) {
     } finally {
         submit.disabled = false;
     }
+}
+
+function saveDemoRecord(path, payload) {
+    const id = `demo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    if (path === routes.clientes) {
+        data.clientes.push({ id, ...payload });
+        return {};
+    }
+    if (path === routes.cupons) {
+        data.cupons.push({ id, ...payload });
+        return {};
+    }
+    if (path === routes.envios) {
+        const cliente = data.clientes.find(item => item.id === payload.clienteId);
+        const cupom = data.cupons.find(item => item.id === payload.cupomId);
+        if (!cliente || !cupom) throw new Error("Escolha um cliente e um cupom disponíveis para simular o envio.");
+        data.envios.unshift({ id, cliente, cupom, dataEnvio: new Date().toISOString(), status: "SIMULADO" });
+        return { status: "SIMULADO" };
+    }
+    throw new Error("Ação indisponível na demonstração.");
 }
 
 document.querySelector("#client-form").addEventListener("submit", event => {
