@@ -1,5 +1,6 @@
 package br.com.daniela.enviocupons.infrastructure.web.exception;
 
+import br.com.daniela.enviocupons.application.exception.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.dao.DataIntegrityViolationException;

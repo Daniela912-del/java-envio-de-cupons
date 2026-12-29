@@ -2,7 +2,6 @@ package br.com.daniela.enviocupons.domain.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import org.springframework.util.Assert;
 
 public class Cupom {
    public static final String DEFAULT_TITULO = "Uma oferta especial para você!";
@@ -20,16 +19,16 @@ public class Cupom {
    }
 
    public Cupom(CupomId id, String codigo, BigDecimal descontoPercentual, CupomStatus status, String titulo, String mensagem, LocalDate validade) {
-      Assert.notNull(id, "Id não pode ser nulo");
-      Assert.hasText(codigo, "Código não pode ser vazio");
-      Assert.notNull(descontoPercentual, "Desconto percentual não pode ser nulo");
-      Assert.notNull(status, "Status não pode ser nulo");
-      Assert.isTrue(descontoPercentual.compareTo(BigDecimal.ZERO) >= 0, "Desconto percentual não pode ser negativo");
-      Assert.isTrue(descontoPercentual.compareTo(BigDecimal.valueOf(100L)) <= 0, "Desconto percentual não pode ser maior que 100");
+      ValidacaoDominio.notNull(id, "Id não pode ser nulo");
+      ValidacaoDominio.hasText(codigo, "Código não pode ser vazio");
+      ValidacaoDominio.notNull(descontoPercentual, "Desconto percentual não pode ser nulo");
+      ValidacaoDominio.notNull(status, "Status não pode ser nulo");
+      ValidacaoDominio.isTrue(descontoPercentual.compareTo(BigDecimal.ZERO) >= 0, "Desconto percentual não pode ser negativo");
+      ValidacaoDominio.isTrue(descontoPercentual.compareTo(BigDecimal.valueOf(100L)) <= 0, "Desconto percentual não pode ser maior que 100");
       this.titulo = titulo == null || titulo.isBlank() ? DEFAULT_TITULO : titulo.trim();
       this.mensagem = mensagem == null || mensagem.isBlank() ? DEFAULT_MENSAGEM : mensagem.trim();
-      Assert.isTrue(this.titulo.length() <= 100, "Título não pode ter mais de 100 caracteres");
-      Assert.isTrue(this.mensagem.length() <= 500, "Mensagem não pode ter mais de 500 caracteres");
+      ValidacaoDominio.isTrue(this.titulo.length() <= 100, "Título não pode ter mais de 100 caracteres");
+      ValidacaoDominio.isTrue(this.mensagem.length() <= 500, "Mensagem não pode ter mais de 500 caracteres");
       this.validade = validade;
       this.id = id;
       this.codigo = codigo;

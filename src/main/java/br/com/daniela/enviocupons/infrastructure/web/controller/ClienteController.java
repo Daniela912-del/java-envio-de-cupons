@@ -3,7 +3,7 @@ package br.com.daniela.enviocupons.infrastructure.web.controller;
 import br.com.daniela.enviocupons.domain.model.ClienteId;
 import br.com.daniela.enviocupons.infrastructure.web.dto.ClienteRequest;
 import br.com.daniela.enviocupons.infrastructure.web.dto.ClienteResponse;
-import br.com.daniela.enviocupons.infrastructure.web.exception.ResourceNotFoundException;
+import br.com.daniela.enviocupons.application.exception.ResourceNotFoundException;
 import br.com.daniela.enviocupons.service.ClienteService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;

@@ -5,7 +5,7 @@ import br.com.daniela.enviocupons.domain.model.CupomId;
 import br.com.daniela.enviocupons.domain.model.EnvioCupomId;
 import br.com.daniela.enviocupons.infrastructure.web.dto.EnvioCupomRequest;
 import br.com.daniela.enviocupons.infrastructure.web.dto.EnvioCupomResponse;
-import br.com.daniela.enviocupons.infrastructure.web.exception.ResourceNotFoundException;
+import br.com.daniela.enviocupons.application.exception.ResourceNotFoundException;
 import br.com.daniela.enviocupons.service.EnvioCupomService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;

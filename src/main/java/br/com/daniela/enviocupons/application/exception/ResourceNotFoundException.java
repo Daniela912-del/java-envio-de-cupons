@@ -1,4 +1,4 @@
-package br.com.daniela.enviocupons.infrastructure.web.exception;
+package br.com.daniela.enviocupons.application.exception;
 
 public class ResourceNotFoundException extends RuntimeException {
 

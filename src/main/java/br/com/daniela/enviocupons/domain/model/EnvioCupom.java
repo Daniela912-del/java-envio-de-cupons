@@ -1,7 +1,6 @@
 package br.com.daniela.enviocupons.domain.model;
 
 import java.time.LocalDateTime;
-import org.springframework.util.Assert;
 
 public class EnvioCupom {
    private EnvioCupomId id;
@@ -11,11 +10,11 @@ public class EnvioCupom {
    private EnvioCupomStatus status;
 
    public EnvioCupom(EnvioCupomId id, Cliente cliente, Cupom cupom, LocalDateTime dataEnvio, EnvioCupomStatus status) {
-      Assert.notNull(id, "Id não pode ser nulo");
-      Assert.notNull(cliente, "Cliente não pode ser nulo");
-      Assert.notNull(cupom, "Cupom não pode ser nulo");
-      Assert.notNull(dataEnvio, "Data de envio não pode ser nula");
-      Assert.notNull(status, "Status não pode ser nulo");
+      ValidacaoDominio.notNull(id, "Id não pode ser nulo");
+      ValidacaoDominio.notNull(cliente, "Cliente não pode ser nulo");
+      ValidacaoDominio.notNull(cupom, "Cupom não pode ser nulo");
+      ValidacaoDominio.notNull(dataEnvio, "Data de envio não pode ser nula");
+      ValidacaoDominio.notNull(status, "Status não pode ser nulo");
       this.id = id;
       this.cliente = cliente;
       this.cupom = cupom;

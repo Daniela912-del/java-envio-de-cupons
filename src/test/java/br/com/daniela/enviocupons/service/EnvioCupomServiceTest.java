@@ -10,11 +10,10 @@ import br.com.daniela.enviocupons.domain.model.EnvioCupomStatus;
 import br.com.daniela.enviocupons.domain.repository.ClienteRepository;
 import br.com.daniela.enviocupons.domain.repository.CupomRepository;
 import br.com.daniela.enviocupons.domain.repository.EnvioCupomRepository;
-import br.com.daniela.enviocupons.infrastructure.web.exception.ResourceNotFoundException;
+import br.com.daniela.enviocupons.application.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -46,7 +45,6 @@ class EnvioCupomServiceTest {
     @Mock
     private WhatsAppSender whatsAppSender;
 
-    @InjectMocks
     private EnvioCupomService service;
 
     private Cliente cliente;
@@ -54,6 +52,8 @@ class EnvioCupomServiceTest {
 
     @BeforeEach
     void setUp() {
+        service = new EnvioCupomService(envioRepository, clienteRepository, cupomRepository,
+                whatsAppSender, new EnvioCupomRegistroService(envioRepository));
         cliente = new Cliente("Ana Silva", "ana@example.com", "11999999999", true);
         cupomAtivo = new Cupom(
                 new CupomId(),
@@ -90,6 +90,19 @@ class EnvioCupomServiceTest {
 
         assertEquals(EnvioCupomStatus.FALHA, envio.getStatus());
         verify(envioRepository, times(2)).salvar(envio);
+        verify(whatsAppSender, times(1)).enviar(cliente, cupomAtivo);
+    }
+
+    @Test
+    void naoReenviaQuandoRegistroDoResultadoFalha() {
+        when(clienteRepository.buscarPorId(cliente.getId())).thenReturn(Optional.of(cliente));
+        when(cupomRepository.buscarPorId(cupomAtivo.getId())).thenReturn(Optional.of(cupomAtivo));
+        when(envioRepository.salvar(any(EnvioCupom.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0))
+                .thenThrow(new IllegalStateException("Falha ao registrar resultado"));
+
+        assertThrows(IllegalStateException.class, () -> service.criar(cliente.getId(), cupomAtivo.getId()));
+        verify(whatsAppSender, times(1)).enviar(cliente, cupomAtivo);
     }
 
     @Test
