@@ -85,7 +85,6 @@ function showDemo() {
 
     document.querySelector("#current-user").textContent = "Prévia";
     document.querySelector("#current-user").hidden = false;
-    document.querySelector("#login-link").hidden = true;
     document.querySelector("#logout-button").hidden = true;
     document.querySelector("#stats").hidden = false;
     document.querySelector("#workspace").hidden = false;
@@ -445,7 +444,7 @@ document.querySelector("#refresh-button").addEventListener("click", async () => 
 document.querySelector("#logout-button").addEventListener("click", async () => {
     try {
         await request("/logout", { method: "POST" });
-        window.location.assign("/login?logout");
+        window.location.assign("/");
     } catch (error) {
         showNotice(error.message);
     }
@@ -457,7 +456,6 @@ async function initialize() {
         document.querySelector("#current-user").textContent = user.username;
         document.querySelector("#users-tab").hidden = !user.administrator;
         document.querySelector("#current-user").hidden = false;
-        document.querySelector("#login-link").hidden = true;
         document.querySelector("#logout-button").hidden = false;
         document.querySelector("#stats").hidden = false;
         document.querySelector("#workspace").hidden = false;
@@ -465,7 +463,7 @@ async function initialize() {
         await loadData();
     } catch (error) {
         if (error.status === 401) {
-            showNotice("Entre para acessar e gerenciar os dados.");
+            showNotice("A área de gerenciamento requer autenticação.");
             return;
         }
         showNotice(`Não foi possível carregar o painel: ${error.message}`);
