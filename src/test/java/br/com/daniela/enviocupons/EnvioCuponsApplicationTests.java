@@ -62,6 +62,8 @@ class EnvioCuponsApplicationTests {
         assertEquals(200, response.statusCode());
         assertTrue(response.body().contains("<h1>Gestão de cupons</h1>"));
         assertFalse(response.body().contains("id=\"login-link\""));
+        assertTrue(response.body().contains("id=\"notice-message\""));
+        assertTrue(response.body().contains("id=\"login-action\" href=\"/login\" hidden"));
         assertTrue(response.body().contains("id=\"coupon-preview\""));
         assertTrue(response.body().contains("textarea name=\"mensagem\""));
         assertTrue(response.body().contains("class=\"tab is-active\" type=\"button\" data-tab=\"envios\" aria-selected=\"true\""));

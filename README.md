@@ -25,33 +25,29 @@ Aplicação web e API REST para cadastrar clientes, gerenciar cupons de desconto
 
 ## 🖥️ Demonstração
 
-A demonstração no GitHub Pages está temporariamente indisponível: o endereço retorna 404 porque o Pages ainda não foi habilitado para o repositório. Para experimentar a aplicação, siga as instruções de execução local abaixo.
+A demonstração no GitHub Pages está temporariamente indisponível. Para experimentar a aplicação, use o deploy Vercel descrito abaixo ou siga as instruções de execução local.
 
-O workflow de publicação está em `.github/workflows/pages.yml`. Depois de habilitar o Pages com a origem **GitHub Actions**, ele publica os arquivos de `src/main/resources/static` quando executado manualmente ou após alterações nessa pasta na branch `main`.
+## ☁️ Publicação no Vercel e Neon
 
-## ☁️ Publicação no Railway, Neon e Vercel
+### Vercel com API serverless e banco Neon
 
-### Railway com banco Neon
+O Vercel publica a interface estática e as funções Node.js da pasta `api`; a API acessa o PostgreSQL do Neon no servidor, sem expor credenciais ao navegador. Conecte este repositório ao Vercel e configure estas variáveis em **Settings → Environment Variables**:
 
-O Railway detecta o `Dockerfile` da raiz e fornece a variável `PORT`, já usada pela aplicação. Crie um projeto conectado à branch `main` deste repositório e mantenha o PostgreSQL no Neon. No serviço web da Railway, configure os dados do projeto Neon:
-
-| Variável no serviço da aplicação | Valor |
+| Variável | Valor |
 |---|---|
-| `SPRING_DATASOURCE_URL` | URL JDBC do Neon, incluindo `sslmode=require` |
-| `POSTGRES_USER` | Usuário do banco Neon |
-| `POSTGRES_PASSWORD` | Senha do banco Neon |
+| `DATABASE_URL` | String de conexão PostgreSQL copiada do botão **Connect** do Neon |
+| `SESSION_SECRET` | Segredo aleatório com pelo menos 32 bytes, usado para assinar sessões |
+| `APP_USERNAME` | Nome da conta administradora |
+| `APP_PASSWORD` | Senha exclusiva da conta administradora, com pelo menos 12 caracteres |
+| `APP_PUBLIC_URL` | URL HTTPS pública do projeto Vercel, necessária somente para convites |
 
-Defina também `APP_USERNAME` e `APP_PASSWORD` (mínimo de 12 caracteres) para a conta administradora, e `SESSION_COOKIE_SECURE=true` para usar o cookie de sessão com HTTPS. Configure `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_TEMPLATE_NAME` somente se for usar o envio de cupons. Para convidar usuários, configure também `APP_PUBLIC_URL` com a URL HTTPS pública e `WHATSAPP_INVITE_TEMPLATE_NAME` com o nome de um modelo aprovado para convites. Configure a URL JDBC, usuário e senha usando os dados fornecidos pelo Neon e mantenha os segredos somente no painel da Railway, nunca neste repositório.
+As funções inicializam as tabelas necessárias no Neon na primeira chamada. Para usar o envio de cupons pelo WhatsApp, configure também `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_TEMPLATE_NAME`; para convites, configure `WHATSAPP_INVITE_TEMPLATE_NAME`. Os nomes dos modelos devem corresponder aos aprovados na Meta. Mantenha todas as credenciais somente nas variáveis do Vercel, nunca neste repositório.
 
-Após o deploy, gere um domínio público nas configurações de rede do serviço web e teste o login. A rota `/` serve a interface e pode ser usada como health check.
-
-### Vercel
-
-O Vercel publica a interface estática definida em `vercel.json`; ele não executa esta API Java nem hospeda o PostgreSQL. Depois de publicar o backend na Railway com o banco Neon, copie a URL HTTPS pública do backend (sem barra final) para `BACKEND_URL` nas variáveis do projeto Vercel e faça novo deploy. O Vercel encaminha `/api/**`, `/login` e `/logout` para o backend, mantendo a interface e a sessão no mesmo domínio. Se usar convites, configure também `APP_PUBLIC_URL` no backend com o domínio HTTPS do projeto Vercel; assim o link enviado abre a página estática e encaminha a ativação ao backend. Nunca coloque o token da Meta no Vercel.
+Depois de salvar as variáveis, faça um novo deploy e teste `/login`, o login e a criação de um cupom. Não configure `BACKEND_URL`: as rotas `/api/**` são atendidas pelas funções deste repositório. O backend Java continua disponível para execução local conforme as instruções abaixo; o deploy no Vercel usa as funções Node.js.
 
 ## 📲 Envio real pelo WhatsApp
 
-O envio usa a Meta WhatsApp Cloud API por meio de um modelo aprovado. Configure no backend `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_TEMPLATE_NAME`; opcionalmente, defina `WHATSAPP_TEMPLATE_LANGUAGE` (padrão `pt_BR`) e `WHATSAPP_API_VERSION` (padrão `v25.0`). Crie e aprove na Meta um modelo com três parâmetros de corpo, nesta ordem: nome do cliente, código do cupom e percentual do desconto. O telefone deve ser brasileiro com DDD; o sistema acrescenta o DDI `55` quando necessário. O formulário exige que o responsável confirme que o cliente autorizou receber ofertas, e o backend bloqueia envios sem esse opt-in.
+O envio usa a Meta WhatsApp Cloud API por meio de um modelo aprovado. No deploy Vercel, configure `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_TEMPLATE_NAME`; opcionalmente, defina `WHATSAPP_TEMPLATE_LANGUAGE` (padrão `pt_BR`) e `WHATSAPP_API_VERSION` (padrão `v25.0`). Crie e aprove na Meta um modelo com três parâmetros de corpo, nesta ordem: nome do cliente, código do cupom e percentual do desconto. O telefone deve ser brasileiro com DDD; o sistema acrescenta o DDI `55` quando necessário. O formulário exige que o responsável confirme que o cliente autorizou receber ofertas, e a API bloqueia envios sem esse opt-in.
 
 Envie mensagens somente a contatos que deram consentimento para receber comunicações no WhatsApp. O histórico fica como `ENVIADO` quando a Meta aceita a solicitação e `FALHA` quando a chamada é recusada ou não está configurada; `ENVIADO` não significa confirmação de leitura ou entrega final.
 
@@ -61,11 +57,11 @@ A conta `APP_USERNAME` é a administradora e é a única que pode convidar novos
 
 | Camada | Tecnologias |
 |---|---|
-| Backend e API | Java 25, Spring Boot 4.2, Spring Web MVC, Spring Security |
-| Persistência | Spring Data JPA, PostgreSQL 16 |
-| Interface | HTML, CSS e JavaScript servidos pela aplicação Spring Boot |
-| Testes | JUnit, Spring Boot Test e H2 em memória |
-| Build | Gradle |
+| Backend e API | Java 25/Spring Boot local; Node.js 22 e Vercel Functions no deploy |
+| Persistência | Spring Data JPA local; PostgreSQL no Neon para o deploy |
+| Interface | HTML, CSS e JavaScript servidos pelo Spring Boot local ou pelo Vercel |
+| Testes | JUnit, Spring Boot Test, H2 em memória e Node.js test runner |
+| Build | Gradle e npm |
 
 ## 🚀 Comece por aqui
 
@@ -109,9 +105,9 @@ Os testes usam H2 em memória; não é necessário iniciar o PostgreSQL.
 
 ## 🔌 API REST
 
-Os endpoints recebem e retornam JSON. O login é feito pelo formulário do Spring Security em `/login`; a interface web também é servida pela aplicação.
+Os endpoints recebem e retornam JSON. Na execução local, o Spring Security fornece o formulário em `/login`; no Vercel, a página estática `login.html` usa as funções Node.js e cookies assinados. Ambas as implementações usam proteção CSRF e as mesmas rotas de dados.
 
-Todas as rotas em `/api/**` exigem uma sessão autenticada, exceto `GET /api/auth/csrf`, que fornece o token CSRF da sessão. Para operações de escrita, envie o token no cabeçalho indicado pelo campo `headerName` da resposta, junto com o cookie da sessão.
+As rotas de dados em `/api/**` exigem uma sessão autenticada. `GET /api/auth/csrf`, `POST /api/auth/login` e `POST /api/auth/activate` são públicas; operações de escrita exigem o token CSRF retornado em `headerName`. O Vercel encaminha `POST /logout` à função que encerra a sessão; na execução local, essa rota é atendida pelo Spring Security.
 
 ### Endpoints
 
@@ -133,6 +129,8 @@ Todas as rotas em `/api/**` exigem uma sessão autenticada, exceto `GET /api/aut
 | `DELETE` | `/api/envios-cupons/{id}` | Excluir envio |
 | `GET` | `/api/auth/me` | Consultar usuário autenticado |
 | `GET` | `/api/auth/csrf` | Obter token CSRF da sessão |
+| `POST` | `/api/auth/login` | Criar sessão no deploy Vercel |
+| `POST` | `/logout` | Encerrar a sessão |
 | `POST` | `/api/auth/invitations` | (Administradora) Enviar convite de acesso pelo WhatsApp |
 | `POST` | `/api/auth/activate` | Definir senha com um convite válido de uso único |
 
@@ -172,7 +170,7 @@ Erros são retornados em JSON com `status`, `error` e `message`. Os códigos mai
 
 ## 🔒 Segurança
 
-As credenciais do PostgreSQL vêm de `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD`; o acesso à aplicação usa `APP_USERNAME` e `APP_PASSWORD`. O `.env` é local, está no `.gitignore` e **não deve ser enviado ao Git**.
+Na execução local, as credenciais do PostgreSQL vêm de `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD`. No Vercel, use `DATABASE_URL` e `SESSION_SECRET` nas variáveis do projeto; `APP_USERNAME` e `APP_PASSWORD` configuram a conta administradora. O `.env` é local, está no `.gitignore` e **não deve ser enviado ao Git**.
 
 > O `.env` é texto sem criptografia. Restrinja o acesso ao computador e não compartilhe seu conteúdo. Nunca coloque senhas no código, no frontend ou em arquivos versionados.
 
@@ -180,4 +178,4 @@ A senha da conta administradora vem de `APP_PASSWORD`; senhas de usuários convi
 
 ## 🧪 Testes
 
-A suíte cobre a inicialização do contexto, as validações dos DTOs e as regras de negócio de cupons e envios. O banco H2 em memória é usado nos testes; nenhuma instância PostgreSQL é necessária.
+A suíte Java cobre a inicialização do contexto, as validações dos DTOs e as regras de negócio de cupons e envios; o banco H2 em memória dispensa PostgreSQL. Os testes da API Node.js podem ser executados com `npm test` usando Node.js 22 ou superior.

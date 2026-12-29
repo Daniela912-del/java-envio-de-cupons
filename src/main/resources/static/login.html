@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f4">
+    <title>Entrar | Cupons</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/login.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="/" aria-label="Cupons, início">
+        <span class="brand-mark" aria-hidden="true">%</span>
+        <span>cupons<span class="brand-period">.</span></span>
+    </a>
+</header>
+<main class="page">
+    <section class="intro">
+        <div>
+            <p class="eyebrow">ACESSO SEGURO</p>
+            <h1>Entrar no painel</h1>
+            <p class="intro-copy">Use seu nome de usuário e senha para continuar.</p>
+        </div>
+    </section>
+    <div id="login-notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <section class="workspace" aria-label="Entrar">
+        <div class="panel">
+            <form class="form-grid login-form" id="login-form">
+                <label>Nome de usuário<input name="username" autocomplete="username" maxlength="64" required autofocus></label>
+                <label>Senha<input name="password" type="password" autocomplete="current-password" required></label>
+                <button class="button button-primary form-action" type="submit">Entrar</button>
+            </form>
+        </div>
+    </section>
+    <footer>Um jeito simples de cuidar de cada relacionamento.</footer>
+</main>
+</body>
+</html>

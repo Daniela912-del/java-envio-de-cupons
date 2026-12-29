@@ -124,25 +124,29 @@ async function request(path, options = {}) {
 
     const result = await response.json().catch(() => null);
     if (!response.ok) {
+        const apiMessage = result?.message || result?.detail;
         const detail = response.status === 401
             ? "Sua sessão expirou. Entre novamente para continuar."
-            : result?.message || result?.detail || `Erro HTTP ${response.status}`;
+            : apiMessage || `Erro HTTP ${response.status}`;
         const error = new Error(detail);
         error.status = response.status;
+        error.hasApiMessage = Boolean(apiMessage);
         throw error;
     }
     return result;
 }
 
-function showNotice(message, success = false) {
-    notice.textContent = message;
+function showNotice(message, success = false, action = null) {
+    document.querySelector("#notice-message").textContent = message;
+    document.querySelector("#login-action").hidden = action !== "login";
     notice.classList.toggle("success", success);
     notice.hidden = false;
 }
 
 function clearNotice() {
     notice.hidden = true;
-    notice.textContent = "";
+    document.querySelector("#notice-message").textContent = "";
+    document.querySelector("#login-action").hidden = true;
     notice.classList.remove("success");
 }
 
@@ -463,7 +467,19 @@ async function initialize() {
         await loadData();
     } catch (error) {
         if (error.status === 401) {
-            showNotice("A área de gerenciamento requer autenticação.");
+            showNotice("O backend respondeu, mas o painel exige autenticação.", false, "login");
+            return;
+        }
+        if (error.status === 400 && !error.hasApiMessage) {
+            showNotice("A API retornou HTTP 400 sem detalhes. Confira a configuração do serviço e do banco de dados.");
+            return;
+        }
+        if (error.status >= 500) {
+            showNotice(`O backend está indisponível no momento (HTTP ${error.status}). Tente novamente mais tarde ou confira os logs do serviço.`);
+            return;
+        }
+        if (!error.status) {
+            showNotice("Não foi possível alcançar a API. Confira se o serviço está ativo e conectado ao banco de dados.");
             return;
         }
         showNotice(`Não foi possível carregar o painel: ${error.message}`);

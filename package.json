@@ -1,0 +1,15 @@
+{
+  "name": "envio-cupons-vercel-api",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test server/*.test.js"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.1",
+    "bcryptjs": "^3.0.2"
+  }
+}
